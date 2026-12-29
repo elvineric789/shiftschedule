@@ -19,6 +19,7 @@
       --single-holiday-bg: #DCE9F5;
       --accent-green: #16a34a;
       --accent-amber: #d97706;
+      --accent-purple: #7c3aed;
     }
     * { box-sizing: border-box; }
     body {
@@ -49,11 +50,6 @@
       margin: 0;
       font-size: 1.25rem;
     }
-    .subtitle {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
     .toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -81,6 +77,8 @@
     .btn-green:hover { background: #15803d; }
     .btn-amber { background: var(--accent-amber); color: #fff; }
     .btn-amber:hover { background: #b45309; }
+    .btn-purple { background: var(--accent-purple); color: #fff; }
+    .btn-purple:hover { background: #6d28d9; }
     .btn-outline {
       background: #fff;
       color: var(--text);
@@ -385,6 +383,41 @@
       gap: 8px;
       justify-content: flex-end;
     }
+    .form-group {
+      margin-bottom: 14px;
+      text-align: left;
+    }
+    .form-group label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 6px;
+      font-size: 0.92rem;
+    }
+    .form-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .ics-hint {
+      font-size: 0.83rem;
+      color: #4b5563;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: left;
+      line-height: 1.6;
+    }
+    .ics-hint a {
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .ics-hint a:hover {
+      text-decoration: underline;
+    }
     @media (max-width: 600px) {
       .container { padding: 10px; }
       header { padding: 12px; }
@@ -403,6 +436,7 @@
       <div class="toolbar">
         <button class="btn btn-green" id="btnExcel">EXCEL檔案</button>
         <button class="btn btn-amber" id="btnImage">圖片檔</button>
+        <button class="btn btn-purple" id="btnIcs">匯入行事曆</button>
         <button class="btn btn-primary" id="btnToggleYear">生成全年輪值表</button>
       </div>
     </header>
@@ -474,6 +508,41 @@
     </div>
   </div>
 
+  <!-- 匯入行事曆 Modal -->
+  <div class="modal-backdrop hidden" id="icsModal">
+    <div class="modal" style="width: 460px;">
+      <div class="modal-header">
+        <span>匯入手機行事曆（.ics）</span>
+        <button class="btn btn-outline btn-sm" id="btnCloseIcsModal">關閉</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="icsMemberSelect">選擇匯入成員</label>
+          <select id="icsMemberSelect"></select>
+        </div>
+        <div class="form-group">
+          <label for="icsRangeSelect">選擇匯入範圍</label>
+          <select id="icsRangeSelect">
+            <option value="month">僅目前檢視的月份</option>
+            <option value="year">全年 12 個月（116年）</option>
+          </select>
+        </div>
+        <div class="ics-hint">
+          • <strong>事件類型：</strong>全天事件（無前一天提醒）<br />
+          • <strong>iPhone（Safari）：</strong>點下方「<strong>分享 / 傳送至日曆 App</strong>」，或下載後開啟「檔案」App 點擊 <code>.ics</code> 即可全部加入。<br />
+          • <strong>Android（Google 日曆）：</strong>下載後下拉通知列點開，或前往
+          <a href="https://calendar.google.com/calendar/u/0/r/settings/export" target="_blank" rel="noopener noreferrer">Google 日曆匯入頁面 ↗</a>（切換電腦版網站）上傳該 <code>.ics</code> 檔。<br />
+          • <strong>提醒：</strong>若在 LINE 內開啟，請先點右下角「⋯」切換至 Safari／Chrome。
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="btnCloseIcsModal2">取消</button>
+        <button class="btn btn-purple" id="btnShareIcs">分享 / 傳送至日曆 App</button>
+        <button class="btn btn-green" id="btnDownloadIcs">下載 .ics 檔</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const YEAR = 2027; // 民國116年
     const ROC_YEAR = 116;
@@ -526,6 +595,10 @@
 
     function fmtDate(d) {
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function fmtIcsDate(d) {
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
     }
 
     function buildYearSchedule() {
@@ -615,6 +688,12 @@
         if (m === currentMonth) opt.selected = true;
         sel.appendChild(opt);
       }
+    }
+
+    function renderIcsMemberSelect() {
+      const sel = document.getElementById("icsMemberSelect");
+      sel.innerHTML = MEMBERS.map((m, idx) => `<option value="${idx}">${m}</option>`).join("") +
+        `<option value="all">全部人員</option>`;
     }
 
     function renderSingleMonth() {
@@ -774,6 +853,88 @@
       }
     }
 
+    function buildIcsPayload() {
+      const memberVal = document.getElementById("icsMemberSelect").value;
+      const rangeVal = document.getElementById("icsRangeSelect").value;
+
+      let targetDays = rangeVal === "year"
+        ? scheduleDays
+        : scheduleDays.filter(d => d.month === currentMonth);
+
+      if (memberVal !== "all") {
+        const mIdx = Number(memberVal);
+        targetDays = targetDays.filter(d => d.assignedIdx === mIdx);
+      }
+
+      const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Duty Roster 116//TW",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH"
+      ];
+
+      targetDays.forEach(d => {
+        const startDt = new Date(YEAR, d.month - 1, d.day);
+        const endDt = new Date(YEAR, d.month - 1, d.day + 1);
+        const memberName = MEMBERS[d.assignedIdx];
+        const rotType = d.type === "holiday_rot" ? "假日輪" : "平日輪";
+        const desc = d.holidayName ? `${rotType}（${d.holidayName}）` : rotType;
+        const summary = memberVal === "all" ? `值班 - ${memberName}` : `值日（${memberName}）`;
+
+        lines.push(
+          "BEGIN:VEVENT",
+          `UID:${d.key}-${d.assignedIdx}@duty-roster-116`,
+          `DTSTART;VALUE=DATE:${fmtIcsDate(startDt)}`,
+          `DTEND;VALUE=DATE:${fmtIcsDate(endDt)}`,
+          `SUMMARY:${summary}`,
+          `DESCRIPTION:${desc}`,
+          "END:VEVENT"
+        );
+      });
+
+      lines.push("END:VCALENDAR");
+
+      const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+      const memberLabel = memberVal === "all" ? "全部" : MEMBERS[Number(memberVal)];
+      const rangeLabel = rangeVal === "year" ? "全年" : `${currentMonth}月`;
+      const filename = `${ROC_YEAR}年${rangeLabel}輪值表_${memberLabel}.ics`;
+
+      return { blob, filename };
+    }
+
+    function exportIcs() {
+      const { blob, filename } = buildIcsPayload();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      document.getElementById("icsModal").classList.add("hidden");
+    }
+
+    async function shareIcs() {
+      const { blob, filename } = buildIcsPayload();
+      const file = new File([blob], filename, { type: "text/calendar;charset=utf-8" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: filename
+          });
+          document.getElementById("icsModal").classList.add("hidden");
+        } catch (e) {
+          // 使用者取消分享時不做錯誤提示
+        }
+      } else {
+        alert("目前的瀏覽器不支援直接傳送至日曆 App，已改為下載 .ics 檔案。下載後請從「檔案」App 或 Google 日曆匯入。");
+        exportIcs();
+      }
+    }
+
     async function exportImage() {
       const btn = document.getElementById("btnImage");
       const oldText = btn.textContent;
@@ -842,6 +1003,7 @@
     function renderAll() {
       buildYearSchedule();
       renderMonthSelect();
+      renderIcsMemberSelect();
       if (isYearView) {
         document.getElementById("singleViewPanel").classList.add("hidden");
         document.getElementById("yearViewPanel").classList.remove("hidden");
@@ -899,6 +1061,19 @@
 
     document.getElementById("btnExcel").addEventListener("click", exportExcel);
     document.getElementById("btnImage").addEventListener("click", exportImage);
+    document.getElementById("btnIcs").addEventListener("click", () => {
+      document.getElementById("icsRangeSelect").value = isYearView ? "year" : "month";
+      document.getElementById("icsModal").classList.remove("hidden");
+    });
+
+    document.getElementById("btnCloseIcsModal").addEventListener("click", () => {
+      document.getElementById("icsModal").classList.add("hidden");
+    });
+    document.getElementById("btnCloseIcsModal2").addEventListener("click", () => {
+      document.getElementById("icsModal").classList.add("hidden");
+    });
+    document.getElementById("btnShareIcs").addEventListener("click", shareIcs);
+    document.getElementById("btnDownloadIcs").addEventListener("click", exportIcs);
 
     document.getElementById("btnCloseModal").addEventListener("click", () => {
       document.getElementById("imgModal").classList.add("hidden");
