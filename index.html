@@ -151,26 +151,17 @@
     table.roster-table tr.is-single-holiday {
       background: var(--single-holiday-bg);
     }
-    .badge {
+    .badge-note {
       display: inline-block;
       font-size: 0.72rem;
       line-height: 1.2;
-      padding: 2px 5px;
+      padding: 1px 5px;
       border-radius: 4px;
-      margin-left: 4px;
-      vertical-align: middle;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .badge-single {
-      background: #ffffff;
-      color: #1e40af;
-      border: 1px solid #93c5fd;
-    }
-    .badge-note {
+      margin-top: 2px;
       background: rgba(255,255,255,0.75);
       color: #374151;
       font-weight: 500;
+      white-space: nowrap;
     }
     .legend {
       display: flex;
@@ -408,7 +399,6 @@
     <header>
       <div>
         <h1>116年（2027年）輪值表產生小工具</h1>
-        <div class="subtitle">上班日與連假分開輪番｜單日國定假日比照平日輪｜含 117/1/1 跨年連假判斷</div>
       </div>
       <div class="toolbar">
         <button class="btn btn-green" id="btnExcel">EXCEL檔案</button>
@@ -643,17 +633,14 @@
         const cls = d.type === "holiday_rot"
           ? "is-holiday-rot"
           : (d.type === "single_holiday" ? "is-single-holiday" : "");
-        const badge = d.type === "single_holiday"
-          ? `<span class="badge badge-single">平日輪</span>`
-          : "";
-        const hNote = d.holidayName ? `<span class="badge badge-note">${d.holidayName}</span>` : "";
+        const hNote = d.holidayName ? `<br><span class="badge-note">${d.holidayName}</span>` : "";
         const cells = MEMBERS.map((_, idx) => {
           const mark = d.assignedIdx === idx ? "值" : "";
           return `<td style="font-weight:${mark ? "700" : "400"};">${mark}</td>`;
         }).join("");
         return `<tr class="${cls}">
           <td>${d.day}</td>
-          <td>${d.dowText}${badge}${hNote}</td>
+          <td>${d.dowText}${hNote}</td>
           ${cells}
         </tr>`;
       }).join("");
@@ -707,7 +694,7 @@
               : (d.type === "single_holiday" ? "is-single-holiday" : "");
             const pColor = MEMBER_COLORS[d.assignedIdx % MEMBER_COLORS.length];
             const holTag = d.holidayName
-              ? `<span class="cal-hol-tag">${d.holidayName}${d.type === "single_holiday" ? "(平)" : ""}</span>`
+              ? `<span class="cal-hol-tag">${d.holidayName}</span>`
               : "";
             html += `<td class="${cls}">
               <div class="cal-day-num">${d.day}</div>
