@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>116年（2027年）輪值表產生小工具</title>
+  <!-- 載入 Excel 匯出套件 SheetJS 與圖片匯出套件 html2canvas -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <style>
@@ -672,15 +673,16 @@
     const START_HOLIDAY_IDX = 2; // 鄭博叡 (1/1~1/3)
     const START_WEEKDAY_IDX = 0; // 李劭庭 (1/4)
 
-    // 116年（2027年）政府行政機關辦公日曆表（國定假日與補假）
+    // 116年（2027年）政府行政機關辦公日曆表（國定假日與補假，過年連假改註明初幾）
     const HOLIDAY_NAMES = {
       "2027-01-01": "元旦",
+      "2027-02-04": "小年夜",
       "2027-02-05": "除夕",
-      "2027-02-06": "春節",
-      "2027-02-07": "春節",
-      "2027-02-08": "春節",
-      "2027-02-09": "春節補假",
-      "2027-02-10": "春節補假",
+      "2027-02-06": "初一",
+      "2027-02-07": "初二",
+      "2027-02-08": "初三",
+      "2027-02-09": "初四",
+      "2027-02-10": "初五",
       "2027-02-28": "和平紀念日",
       "2027-03-01": "228補假",
       "2027-04-04": "兒童節/清明",
@@ -698,6 +700,12 @@
       "2027-12-25": "行憲紀念日",
       "2027-12-31": "117元旦補假"
     };
+
+    // 116年春節連假（小年夜 2/4 ～ 初五 2/10）先空下來不排值日，後續平日輪與假日輪接著往後輪番
+    const CNY_BLANK_KEYS = new Set([
+      "2027-02-04", "2027-02-05", "2027-02-06", "2027-02-07",
+      "2027-02-08", "2027-02-09", "2027-02-10"
+    ]);
 
     let currentMonth = 1;
     let isYearView = false;
@@ -766,7 +774,8 @@
           holidayName,
           isOff,
           type: "weekday", // "weekday" | "single_holiday" | "holiday_rot"
-          assignedIdx: 0
+          assignedIdx: 0,
+          isCnyBlank: false
         });
       }
 
@@ -804,9 +813,15 @@
 
       let idx = 0;
       while (idx < days.length) {
+        if (CNY_BLANK_KEYS.has(days[idx].key)) {
+          days[idx].assignedIdx = -1; // 空下來不排值日
+          days[idx].isCnyBlank = true;
+          idx++;
+          continue;
+        }
         if (days[idx].type === "holiday_rot") {
           let j = idx;
-          while (j < days.length && days[j].type === "holiday_rot") {
+          while (j < days.length && days[j].type === "holiday_rot" && !CNY_BLANK_KEYS.has(days[j].key)) {
             days[j].assignedIdx = hIdx;
             j++;
           }
@@ -973,6 +988,7 @@
 
       const noteBox = document.getElementById("monthNote");
       const notes = [];
+      if (currentMonth === 2) notes.push("2/4（四）小年夜～2/10（三）初五春節連假目前保留空白不排值日，後續平日輪與假日輪皆接著往後輪番。");
       if (currentMonth === 6) notes.push("6/9（三）端午節插在上班日中間，依平日輪番。");
       if (currentMonth === 9) notes.push("9/15（三）中秋節、9/28（二）教師節皆插在上班日中間，依平日輪番。");
       if (currentMonth === 12) notes.push("117年1月1日（六）元旦，12/31（五）補假與週六、週日相連為 3 天連假，依假日輪番。");
@@ -1018,13 +1034,14 @@
             const cls = d.type === "holiday_rot"
               ? "is-holiday-rot"
               : (d.type === "single_holiday" ? "is-single-holiday" : "");
-            const pColor = MEMBER_COLORS[d.assignedIdx % MEMBER_COLORS.length];
+            const pColor = d.assignedIdx >= 0 ? MEMBER_COLORS[d.assignedIdx % MEMBER_COLORS.length] : "transparent";
+            const pName = d.assignedIdx >= 0 ? MEMBERS[d.assignedIdx] : "待排";
             const holTag = d.holidayName
               ? `<span class="cal-hol-tag">${d.holidayName}</span>`
               : "";
             html += `<td class="${cls}">
               <div class="cal-day-num">${d.day}</div>
-              <span class="cal-person" style="background:${pColor};">${MEMBERS[d.assignedIdx]}</span>
+              <span class="cal-person" style="background:${pColor};${d.assignedIdx < 0 ? "color:#64748b;font-weight:400;" : ""}">${pName}</span>
               ${holTag}
             </td>`;
             col++;
@@ -1050,8 +1067,9 @@
             } else {
               const bg = d.type === "holiday_rot"
                 ? "#9BC2E6"
-                : (d.type === "single_holiday" ? "#DCE9F5" : MEMBER_COLORS[d.assignedIdx % MEMBER_COLORS.length]);
-              html += `<td style="background:${bg}; font-weight:600;">${MEMBERS[d.assignedIdx]}</td>`;
+                : (d.type === "single_holiday" ? "#DCE9F5" : (d.assignedIdx >= 0 ? MEMBER_COLORS[d.assignedIdx % MEMBER_COLORS.length] : "#f8fafc"));
+              const pName = d.assignedIdx >= 0 ? MEMBERS[d.assignedIdx] : "";
+              html += `<td style="background:${bg}; font-weight:600;">${pName}</td>`;
             }
           }
           html += `</tr>`;
@@ -1086,7 +1104,7 @@
           const r = [day];
           for (let m = 1; m <= 12; m++) {
             const d = scheduleDays.find(x => x.month === m && x.day === day);
-            r.push(d ? MEMBERS[d.assignedIdx] : "");
+            r.push((d && d.assignedIdx >= 0) ? MEMBERS[d.assignedIdx] : "");
           }
           wRows.push(r);
         }
