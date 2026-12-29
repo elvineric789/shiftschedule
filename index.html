@@ -323,41 +323,7 @@
       gap: 12px !important;
     }
 
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.6);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 1000;
-    }
-    .modal {
-      background: #fff;
-      border-radius: 12px;
-      max-width: 92vw;
-      max-height: 92vh;
-      width: 680px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
-    }
-    .modal-header {
-      padding: 12px 16px;
-      border-bottom: 1px solid #e5e7eb;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 700;
-    }
-    .modal-body {
-      padding: 14px;
-      overflow: auto;
-      text-align: center;
-    }
+    /* 提示區塊 */
     .modal-tip {
       background: #eff6ff;
       color: #1e40af;
@@ -367,22 +333,6 @@
       font-size: 0.88rem;
       margin-bottom: 10px;
       text-align: left;
-    }
-    .modal-body img {
-      max-width: 100%;
-      height: auto;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      -webkit-touch-callout: default;
-      user-select: auto;
-    }
-    .modal-footer {
-      padding: 12px 16px;
-      border-top: 1px solid #e5e7eb;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: flex-end;
     }
     .form-group {
       margin-bottom: 12px;
@@ -394,12 +344,44 @@
       margin-bottom: 6px;
       font-size: 0.92rem;
     }
-    .form-group select {
-      width: 100%;
-      padding: 8px 10px;
+    .btn-group-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .btn-choice {
       border: 1px solid var(--border);
-      border-radius: 8px;
       background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .btn-choice:hover {
+      background: #f3f4f6;
+    }
+    .btn-choice.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-group-months {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .btn-group-months .btn-choice {
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 0.85rem;
+    }
+    @media (max-width: 480px) {
+      .btn-group-months {
+        grid-template-columns: repeat(4, 1fr);
+      }
     }
     .cal-hint {
       font-size: 0.82rem;
@@ -412,12 +394,13 @@
       line-height: 1.5;
       margin-top: 12px;
     }
-    /* 單日快速加入 Google 日曆清單 */
+    /* 單日快速加入行事曆清單 */
     .quick-list-box {
       border: 1px solid #e2e8f0;
       border-radius: 8px;
       overflow: hidden;
       text-align: left;
+      margin-bottom: 12px;
     }
     .quick-list-header {
       background: #f1f5f9;
@@ -431,8 +414,8 @@
       align-items: center;
     }
     .quick-list {
-      max-height: 280px;
-      overflow-y: auto;
+      max-height: none;
+      overflow-y: visible;
     }
     .quick-item {
       display: flex;
@@ -459,17 +442,68 @@
       font-size: 0.76rem;
       color: #6b7280;
     }
+    .quick-item-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
     .btn-gcal {
       background: #1a73e8;
       color: #fff;
-      font-size: 0.78rem;
-      padding: 5px 10px;
+      font-size: 0.76rem;
+      padding: 5px 9px;
       border-radius: 6px;
       white-space: nowrap;
       flex-shrink: 0;
     }
     .btn-gcal:hover {
       background: #1557b0;
+    }
+    .btn-ical {
+      background: #111827;
+      color: #fff;
+      font-size: 0.76rem;
+      padding: 5px 9px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-ical:hover {
+      background: #374151;
+    }
+    .safari-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      text-align: left;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .safari-box-text {
+      font-size: 0.82rem;
+      color: #1e3a8a;
+      line-height: 1.4;
+      flex: 1;
+      min-width: 180px;
+    }
+    .btn-safari {
+      background: #0284c7;
+      color: #fff;
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-safari:hover {
+      background: #0369a1;
     }
     @media (max-width: 600px) {
       .container { padding: 10px; }
@@ -537,62 +571,66 @@
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- 圖片預覽 Modal -->
-  <div class="modal-backdrop hidden" id="imgModal">
-    <div class="modal">
-      <div class="modal-header">
-        <span id="imgModalTitle">輪值表圖片預覽</span>
-        <button class="btn btn-outline btn-sm" id="btnCloseModal">關閉</button>
+    <!-- 匯入行事曆頁面（非浮動視窗） -->
+    <div class="panel hidden" id="icsPanel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+        <h2 style="margin:0; font-size:1.25rem;">匯入手機行事曆</h2>
+        <button class="btn btn-outline btn-sm" id="btnBackFromIcs">← 返回輪值表</button>
       </div>
-      <div class="modal-body">
-        <div class="modal-tip">
-          📱 <strong>手機存到相簿：</strong>請直接<strong>長按下方圖片</strong> → 點選「<strong>加入照片</strong>」或「<strong>儲存圖片</strong>」。<br />
-          若使用 Safari / Chrome，也可點下方「分享 / 存到相簿」按鈕。
-        </div>
-        <img id="previewImg" alt="輪值表預覽圖片" />
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-primary" id="btnShareImg">分享 / 存到相簿</button>
-        <button class="btn btn-green" id="btnDownloadImg">下載 PNG 檔</button>
-        <button class="btn btn-outline" id="btnCloseModal2">關閉</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 匯入行事曆 Modal -->
-  <div class="modal-backdrop hidden" id="icsModal">
-    <div class="modal" style="width: 480px;">
-      <div class="modal-header">
-        <span>匯入手機行事曆</span>
-        <button class="btn btn-outline btn-sm" id="btnCloseIcsModal">關閉</button>
-      </div>
-      <div class="modal-body">
+      <div>
         <div class="form-group">
-          <label for="icsMemberSelect">選擇匯入成員</label>
-          <select id="icsMemberSelect"></select>
+          <label>選擇匯入成員</label>
+          <div class="btn-group-grid" id="icsMemberBtns"></div>
         </div>
         <div class="form-group">
-          <label for="icsRangeSelect">選擇匯入範圍</label>
-          <select id="icsRangeSelect"></select>
+          <label>選擇匯入月份</label>
+          <div class="btn-group-months" id="icsRangeBtns"></div>
         </div>
 
-        <!-- 單筆一鍵加入 Google 日曆清單 -->
+        <!-- 單筆快速加入行事曆清單 -->
         <div class="quick-list-box">
           <div class="quick-list-header">
-            <span>📅 單筆快速加入 Google 日曆</span>
+            <span>📅 單筆快速加入行事曆</span>
             <span id="quickListCount" style="color:var(--primary);"></span>
           </div>
           <div class="quick-list" id="quickGcalList"></div>
         </div>
 
+        <div class="safari-box" id="safariBox">
+          <div class="safari-box-text">
+            🧭 <strong>iPhone 使用者提醒：</strong>若目前在 LINE 或其他 App 內建瀏覽器開啟，「加入IPHONE行事曆」可能無法直接跳出預覽，請先切換至 Safari 開啟。
+          </div>
+          <button type="button" class="btn btn-safari" id="btnOpenSafari">一鍵切換至 Safari</button>
+        </div>
+
         <div class="cal-hint">
-          • 點擊每一列右側的「<strong>＋ 加入日曆</strong>」，會直接開啟 Google 日曆新增全天事件（無前一天提醒）。
+          <strong>操作說明：</strong><br />
+          1. 上方選擇要匯入的<strong>成員</strong>與<strong>月份</strong>。<br />
+          2. <strong>加入GOOGLE日曆：</strong>點擊後直接開啟 Google 日曆新增全天事件，按「儲存」即可。<br />
+          3. <strong>加入IPHONE行事曆：</strong>在 Safari 中點擊會直接跳出 Apple 行事曆預覽，點選「加入」即可。<br />
+          <span style="color:#6b7280;">（以上兩種方式皆為全天事件，且不會加入前一天提醒）</span>
         </div>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-outline" id="btnCloseIcsModal2">關閉</button>
+    </div>
+
+    <!-- 圖片預覽頁面（非浮動視窗） -->
+    <div class="panel hidden" id="imgPanel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+        <h2 style="margin:0; font-size:1.25rem;" id="imgModalTitle">輪值表圖片預覽</h2>
+        <button class="btn btn-outline btn-sm" id="btnBackFromImg">← 返回輪值表</button>
+      </div>
+      <div style="text-align:center;">
+        <div class="modal-tip">
+          📱 <strong>手機存到相簿：</strong>請直接<strong>長按下方圖片</strong> → 點選「<strong>加入照片</strong>」或「<strong>儲存圖片</strong>」。<br />
+          若使用 Safari / Chrome，也可點下方「分享 / 存到相簿」按鈕。
+        </div>
+        <img id="previewImg" alt="輪值表預覽圖片" style="max-width:100%; height:auto; border:1px solid #cbd5e1; border-radius:6px; -webkit-touch-callout:default; user-select:auto;" />
+        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:14px;">
+          <button class="btn btn-primary" id="btnShareImg">分享 / 存到相簿</button>
+          <button class="btn btn-green" id="btnDownloadImg">下載 PNG 檔</button>
+          <button class="btn btn-outline" id="btnBackFromImg2">← 返回輪值表</button>
+        </div>
       </div>
     </div>
   </div>
@@ -642,6 +680,8 @@
     let lastImageBlob = null;
     let lastImageFilename = "";
     let scheduleDays = [];
+    let selectedIcsMember = "0"; // "0".."3"
+    let selectedIcsMonth = 1;
 
     function pad(n) {
       return String(n).padStart(2, "0");
@@ -744,36 +784,50 @@
       }
     }
 
-    function renderIcsMemberSelect() {
-      const sel = document.getElementById("icsMemberSelect");
-      sel.innerHTML = MEMBERS.map((m, idx) => `<option value="${idx}">${m}</option>`).join("") +
-        `<option value="all">全部人員</option>`;
+    function renderIcsMemberBtns() {
+      const wrap = document.getElementById("icsMemberBtns");
+      const items = MEMBERS.map((m, idx) => ({ val: String(idx), label: m }));
+      wrap.innerHTML = items.map(it =>
+        `<button type="button" class="btn-choice ${selectedIcsMember === it.val ? "active" : ""}" data-member="${it.val}">${it.label}</button>`
+      ).join("");
+      wrap.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedIcsMember = btn.dataset.member;
+          renderIcsMemberBtns();
+          renderQuickGcalList();
+        });
+      });
     }
 
-    function renderIcsRangeSelect() {
-      const sel = document.getElementById("icsRangeSelect");
+    function renderIcsRangeBtns() {
+      const wrap = document.getElementById("icsRangeBtns");
       let html = "";
       for (let m = 1; m <= 12; m++) {
-        html += `<option value="${m}">${ROC_YEAR}年 ${m}月</option>`;
+        html += `<button type="button" class="btn-choice ${selectedIcsMonth === m ? "active" : ""}" data-month="${m}">${m}月</button>`;
       }
-      sel.innerHTML = html;
+      wrap.innerHTML = html;
+      wrap.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedIcsMonth = Number(btn.dataset.month);
+          renderIcsRangeBtns();
+          renderQuickGcalList();
+        });
+      });
     }
 
     function getFilteredCalendarDays() {
-      const memberVal = document.getElementById("icsMemberSelect").value;
-      const rangeVal = document.getElementById("icsRangeSelect").value;
+      const memberVal = selectedIcsMember;
+      const rangeVal = String(selectedIcsMonth);
 
-      let targetDays = scheduleDays.filter(d => d.month === Number(rangeVal));
+      let targetDays = scheduleDays.filter(d => d.month === selectedIcsMonth);
 
-      if (memberVal !== "all") {
-        const mIdx = Number(memberVal);
-        targetDays = targetDays.filter(d => d.assignedIdx === mIdx);
-      }
+      const mIdx = Number(memberVal);
+      targetDays = targetDays.filter(d => d.assignedIdx === mIdx);
       return { targetDays, memberVal, rangeVal };
     }
 
     function renderQuickGcalList() {
-      const { targetDays, memberVal } = getFilteredCalendarDays();
+      const { targetDays } = getFilteredCalendarDays();
       const listEl = document.getElementById("quickGcalList");
       const countEl = document.getElementById("quickListCount");
 
@@ -790,20 +844,39 @@
         const memberName = MEMBERS[d.assignedIdx];
         const rotType = d.type === "holiday_rot" ? "假日輪" : "平日輪";
         const desc = d.holidayName ? `${rotType}（${d.holidayName}）` : rotType;
-        const summary = memberVal === "all" ? `值班 - ${memberName}` : `值日（${memberName}）`;
+        const summary = `值日（${memberName}）`;
 
         const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE`
           + `&text=${encodeURIComponent(summary)}`
           + `&dates=${fmtGcalDate(startDt)}/${fmtGcalDate(endDt)}`
           + `&details=${encodeURIComponent(desc)}`;
 
+        const icsContent = [
+          "BEGIN:VCALENDAR",
+          "VERSION:2.0",
+          "PRODID:-//Duty Roster 116//TW",
+          "CALSCALE:GREGORIAN",
+          "BEGIN:VEVENT",
+          `UID:${d.key}-${d.assignedIdx}@duty-roster-116`,
+          `DTSTART;VALUE=DATE:${fmtGcalDate(startDt)}`,
+          `DTEND;VALUE=DATE:${fmtGcalDate(endDt)}`,
+          `SUMMARY:${summary}`,
+          `DESCRIPTION:${desc}`,
+          "END:VEVENT",
+          "END:VCALENDAR"
+        ].join("\r\n");
+        const icsDataUrl = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsContent)}`;
+
         return `
           <div class="quick-item">
             <div class="quick-item-info">
-              <span class="quick-item-date">${ROC_YEAR}/${d.month}/${d.day}（${d.dowText.replace("星期", "")}）${memberVal === "all" ? " - " + memberName : ""}</span>
+              <span class="quick-item-date">${ROC_YEAR}/${d.month}/${d.day}（${d.dowText.replace("星期", "")}）</span>
               <span class="quick-item-sub">${desc}</span>
             </div>
-            <a class="btn btn-gcal" href="${gcalUrl}" target="_blank" rel="noopener noreferrer">＋ 加入日曆</a>
+            <div class="quick-item-actions">
+              <a class="btn btn-gcal" href="${gcalUrl}" target="_blank" rel="noopener noreferrer">加入GOOGLE日曆</a>
+              <a class="btn btn-ical" href="${icsDataUrl}" download="${d.key}_${memberName}.ics">加入IPHONE行事曆</a>
+            </div>
           </div>
         `;
       }).join("");
@@ -1022,7 +1095,11 @@
 
         document.getElementById("imgModalTitle").textContent = lastImageFilename;
         document.getElementById("previewImg").src = dataUrl;
-        document.getElementById("imgModal").classList.remove("hidden");
+        document.getElementById("singleViewPanel").classList.add("hidden");
+        document.getElementById("yearViewPanel").classList.add("hidden");
+        document.getElementById("icsPanel").classList.add("hidden");
+        document.getElementById("imgPanel").classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
       } catch (err) {
         alert("圖片產生失敗：" + err.message);
       } finally {
@@ -1034,8 +1111,10 @@
     function renderAll() {
       buildYearSchedule();
       renderMonthSelect();
-      renderIcsMemberSelect();
-      renderIcsRangeSelect();
+      renderIcsMemberBtns();
+      renderIcsRangeBtns();
+      document.getElementById("icsPanel").classList.add("hidden");
+      document.getElementById("imgPanel").classList.add("hidden");
       if (isYearView) {
         document.getElementById("singleViewPanel").classList.add("hidden");
         document.getElementById("yearViewPanel").classList.remove("hidden");
@@ -1094,27 +1173,62 @@
     document.getElementById("btnExcel").addEventListener("click", exportExcel);
     document.getElementById("btnImage").addEventListener("click", exportImage);
     document.getElementById("btnIcs").addEventListener("click", () => {
-      document.getElementById("icsRangeSelect").value = String(currentMonth);
+      selectedIcsMonth = currentMonth;
+      renderIcsMemberBtns();
+      renderIcsRangeBtns();
       renderQuickGcalList();
-      document.getElementById("icsModal").classList.remove("hidden");
+      document.getElementById("singleViewPanel").classList.add("hidden");
+      document.getElementById("yearViewPanel").classList.add("hidden");
+      document.getElementById("imgPanel").classList.add("hidden");
+      document.getElementById("icsPanel").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
-    document.getElementById("icsMemberSelect").addEventListener("change", renderQuickGcalList);
-    document.getElementById("icsRangeSelect").addEventListener("change", renderQuickGcalList);
+    document.getElementById("btnBackFromIcs").addEventListener("click", () => {
+      document.getElementById("icsPanel").classList.add("hidden");
+      if (isYearView) {
+        document.getElementById("yearViewPanel").classList.remove("hidden");
+      } else {
+        document.getElementById("singleViewPanel").classList.remove("hidden");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
 
-    document.getElementById("btnCloseIcsModal").addEventListener("click", () => {
-      document.getElementById("icsModal").classList.add("hidden");
-    });
-    document.getElementById("btnCloseIcsModal2").addEventListener("click", () => {
-      document.getElementById("icsModal").classList.add("hidden");
+    document.getElementById("btnOpenSafari").addEventListener("click", () => {
+      const currentUrl = window.location.href;
+      const isLine = /Line\//i.test(navigator.userAgent);
+      // 若在 LINE 內建瀏覽器，嘗試附加 openExternalBrowser=1 強制喚醒外部瀏覽器 (Safari)
+      if (isLine && currentUrl.startsWith("http")) {
+        const sep = currentUrl.includes("?") ? "&" : "?";
+        window.location.href = currentUrl + (currentUrl.includes("openExternalBrowser=1") ? "" : sep + "openExternalBrowser=1");
+        return;
+      }
+      // 嘗試透過 iOS x-safari-https:// / x-safari-http:// scheme 切換至 Safari
+      if (currentUrl.startsWith("https://") || currentUrl.startsWith("http://")) {
+        const safariUrl = "x-safari-" + currentUrl;
+        window.location.href = safariUrl;
+        setTimeout(() => {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(currentUrl).catch(() => {});
+          }
+          alert("若瀏覽器未自動切換，請點選畫面右下角「⋯」→「在 Safari 中開啟」，或已為您複製網址，可直接貼到 Safari 打開。");
+        }, 800);
+      } else {
+        alert("目前的頁面為本機檔案，請使用 Safari 直接開啟此 HTML 檔案。");
+      }
     });
 
-    document.getElementById("btnCloseModal").addEventListener("click", () => {
-      document.getElementById("imgModal").classList.add("hidden");
-    });
-    document.getElementById("btnCloseModal2").addEventListener("click", () => {
-      document.getElementById("imgModal").classList.add("hidden");
-    });
+    function closeImgPanel() {
+      document.getElementById("imgPanel").classList.add("hidden");
+      if (isYearView) {
+        document.getElementById("yearViewPanel").classList.remove("hidden");
+      } else {
+        document.getElementById("singleViewPanel").classList.remove("hidden");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    document.getElementById("btnBackFromImg").addEventListener("click", closeImgPanel);
+    document.getElementById("btnBackFromImg2").addEventListener("click", closeImgPanel);
 
     document.getElementById("btnDownloadImg").addEventListener("click", () => {
       const src = document.getElementById("previewImg").src;
