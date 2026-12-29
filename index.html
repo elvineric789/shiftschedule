@@ -29,7 +29,7 @@
       line-height: 1.4;
     }
     .container {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
       padding: 16px;
     }
@@ -60,7 +60,7 @@
       gap: 8px;
       align-items: center;
     }
-    button, select, input {
+    button, select {
       font-family: inherit;
       font-size: 0.9rem;
     }
@@ -95,48 +95,11 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.06);
       margin-bottom: 14px;
     }
-    .panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-      user-select: none;
-      font-weight: 700;
-    }
-    .settings-body {
-      margin-top: 12px;
-      display: grid;
-      gap: 12px;
-    }
     .hidden { display: none !important; }
-    .member-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .member-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .member-row input[type="text"] {
-      padding: 6px 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      width: 140px;
-    }
-    .color-dot {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      display: inline-block;
-      border: 1px solid rgba(0,0,0,0.15);
-    }
     .month-nav {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       flex-wrap: wrap;
       gap: 10px;
       margin-bottom: 12px;
@@ -188,13 +151,6 @@
     table.roster-table tr.is-single-holiday {
       background: var(--single-holiday-bg);
     }
-    table.roster-table tbody tr {
-      cursor: pointer;
-    }
-    table.roster-table tbody tr:hover {
-      outline: 2px solid var(--primary);
-      outline-offset: -2px;
-    }
     .badge {
       display: inline-block;
       font-size: 0.72rem;
@@ -216,31 +172,6 @@
       color: #374151;
       font-weight: 500;
     }
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 10px;
-      margin-top: 14px;
-    }
-    .stat-card {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      background: #f9fafb;
-    }
-    .stat-card .name {
-      font-weight: 700;
-      font-size: 1rem;
-      margin-bottom: 4px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .stat-card .nums {
-      font-size: 0.85rem;
-      color: #374151;
-      line-height: 1.5;
-    }
     .legend {
       display: flex;
       flex-wrap: wrap;
@@ -248,6 +179,7 @@
       font-size: 0.82rem;
       color: #374151;
       margin-top: 10px;
+      justify-content: center;
     }
     .legend-item {
       display: flex;
@@ -269,6 +201,7 @@
       border-radius: 6px;
       border-left: 4px solid var(--primary);
     }
+
     /* 全年檢視 */
     .year-controls {
       display: flex;
@@ -277,39 +210,90 @@
       margin-bottom: 12px;
       flex-wrap: wrap;
     }
-    .year-grid {
+    .year-cal-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
     }
-    .month-mini-card {
-      border: 1px solid #cbd5e1;
+    .cal-card {
+      border: 1px solid #94a3b8;
       border-radius: 8px;
       overflow: hidden;
       background: #fff;
     }
-    .month-mini-card h3 {
+    .cal-card h3 {
       margin: 0;
       padding: 6px 10px;
       background: #1e293b;
       color: #fff;
-      font-size: 0.95rem;
+      font-size: 1rem;
       text-align: center;
+      letter-spacing: 1px;
     }
-    .mini-table {
+    table.cal-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.8rem;
+      table-layout: fixed;
       text-align: center;
     }
-    .mini-table th, .mini-table td {
-      border-bottom: 1px solid #e2e8f0;
-      padding: 3px 4px;
-      vertical-align: middle;
-      line-height: 1.3;
+    table.cal-table th {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 4px 2px;
+      font-size: 0.8rem;
+      font-weight: 700;
     }
-    .mini-table tr.is-holiday-rot { background: var(--holiday-bg); }
-    .mini-table tr.is-single-holiday { background: var(--single-holiday-bg); }
+    table.cal-table th.sun,
+    table.cal-table th.sat {
+      color: #1d4ed8;
+      background: #e0ecfa;
+    }
+    table.cal-table td {
+      border: 1px solid #cbd5e1;
+      height: 52px;
+      padding: 3px 2px;
+      vertical-align: top;
+      font-size: 0.78rem;
+    }
+    table.cal-table td.empty-cell {
+      background: #f8fafc;
+    }
+    table.cal-table td.is-holiday-rot {
+      background: var(--holiday-bg);
+    }
+    table.cal-table td.is-single-holiday {
+      background: var(--single-holiday-bg);
+    }
+    .cal-day-num {
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 2px;
+      text-align: left;
+      padding-left: 2px;
+    }
+    .cal-person {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 1px;
+      border-radius: 4px;
+      line-height: 1.2;
+      color: #111827;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .cal-hol-tag {
+      display: block;
+      font-size: 0.62rem;
+      color: #1e3a8a;
+      line-height: 1.1;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .year-wide-wrap { overflow-x: auto; }
     table.year-wide {
       width: 100%;
@@ -329,6 +313,7 @@
       position: sticky;
       top: 0;
     }
+
     /* 匯出圖片專用的乾淨樣式（避免文字偏移與寬度壓縮） */
     .exporting-capture {
       padding: 20px !important;
@@ -342,16 +327,12 @@
       min-width: 100% !important;
       width: 100% !important;
     }
-    .exporting-capture .year-grid {
+    .exporting-capture .year-cal-grid {
       display: grid !important;
       grid-template-columns: repeat(3, 1fr) !important;
       gap: 12px !important;
     }
-    .exporting-capture .stats-grid {
-      display: grid !important;
-      grid-template-columns: repeat(4, 1fr) !important;
-      gap: 10px !important;
-    }
+
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -418,6 +399,7 @@
       header { padding: 12px; }
       .sheet-title { font-size: 1.25rem; }
       table.roster-table { font-size: 0.85rem; }
+      .year-cal-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -435,25 +417,6 @@
       </div>
     </header>
 
-    <!-- 成員設定面板 -->
-    <div class="panel">
-      <div class="panel-header" id="settingsToggle">
-        <span>⚙️ 成員與排班設定（點擊展開／收合）</span>
-        <span id="settingsArrow">▼</span>
-      </div>
-      <div class="settings-body hidden" id="settingsBody">
-        <div class="member-list" id="memberList"></div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <button class="btn btn-outline btn-sm" id="btnAddMember">＋ 新增成員</button>
-          <button class="btn btn-outline btn-sm" id="btnResetOverrides">清除手動調班紀錄</button>
-        </div>
-        <div style="font-size:0.82rem; color:var(--muted);">
-          ※ 預設基準：116/1/1～1/3（元旦連假，假日輪）由第 3 位「鄭博叡」值班；116/1/4（一，平日輪）由第 1 位「李劭庭」開始。
-          點擊表格任一列即可手動變更當天值日人員。
-        </div>
-      </div>
-    </div>
-
     <!-- 單月檢視 -->
     <div class="panel" id="singleViewPanel">
       <div class="month-nav">
@@ -462,7 +425,6 @@
           <select id="monthSelect"></select>
           <button class="btn btn-outline btn-sm" id="btnNextMonth">下個月 ▶</button>
         </div>
-        <div style="font-size:0.85rem; color:var(--muted);">💡 點擊任一列可手動調班</div>
       </div>
 
       <div class="export-area" id="singleExportArea">
@@ -478,7 +440,6 @@
           <div class="legend-item"><span class="legend-box" style="background:var(--holiday-bg);"></span>週六日／相連連假（假日輪）</div>
         </div>
         <div class="note-box hidden" id="monthNote"></div>
-        <div class="stats-grid" id="singleStats"></div>
       </div>
     </div>
 
@@ -486,12 +447,17 @@
     <div class="panel hidden" id="yearViewPanel">
       <div class="year-controls">
         <button class="btn btn-outline btn-sm" id="btnBackSingle">← 返回單月檢視</button>
-        <button class="btn btn-primary btn-sm" id="btnYearCard">卡片檢視（12個月）</button>
+        <button class="btn btn-primary btn-sm" id="btnYearCard">月曆式檢視（12個月）</button>
         <button class="btn btn-outline btn-sm" id="btnYearTable">總表檢視（31天）</button>
       </div>
       <div class="export-area" id="yearExportArea">
         <h2 class="sheet-title">116年（2027年）全年輪值表</h2>
         <div id="yearContent"></div>
+        <div class="legend" style="margin-top:14px;">
+          <div class="legend-item"><span class="legend-box" style="background:#ffffff;"></span>平日輪（上班日）</div>
+          <div class="legend-item"><span class="legend-box" style="background:var(--single-holiday-bg);"></span>單日國定假日（平日輪）</div>
+          <div class="legend-item"><span class="legend-box" style="background:var(--holiday-bg);"></span>週六日／相連連假（假日輪）</div>
+        </div>
       </div>
     </div>
   </div>
@@ -518,28 +484,17 @@
     </div>
   </div>
 
-  <!-- 手動調班 Modal -->
-  <div class="modal-backdrop hidden" id="swapModal">
-    <div class="modal" style="width:360px;">
-      <div class="modal-header">
-        <span id="swapTitle">手動調班</span>
-        <button class="btn btn-outline btn-sm" id="btnCloseSwap">取消</button>
-      </div>
-      <div class="modal-body" style="text-align:left;">
-        <p id="swapInfo" style="margin-top:0; font-size:0.9rem; color:#374151;"></p>
-        <div id="swapOptions" style="display:flex; flex-direction:column; gap:8px;"></div>
-      </div>
-    </div>
-  </div>
-
   <script>
     const YEAR = 2027; // 民國116年
     const ROC_YEAR = 116;
     const WEEKDAYS = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+    const SHORT_WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
+    const MEMBERS = ["李劭庭", "顏瑀涵", "鄭博叡", "潘意婷"];
     const MEMBER_COLORS = [
-      "#DBEAFE", "#FCE7F3", "#DCFCE7", "#FEF3C7",
-      "#E0E7FF", "#FFEDD5", "#CCFBF1", "#F3E8FF"
+      "#DBEAFE", "#FCE7F3", "#DCFCE7", "#FEF3C7"
     ];
+    const START_HOLIDAY_IDX = 2; // 鄭博叡 (1/1~1/3)
+    const START_WEEKDAY_IDX = 0; // 李劭庭 (1/4)
 
     // 116年（2027年）政府行政機關辦公日曆表（國定假日與補假）
     const HOLIDAY_NAMES = {
@@ -568,38 +523,12 @@
       "2027-12-31": "117元旦補假"
     };
 
-    const DEFAULT_STATE = {
-      members: ["李劭庭", "顏瑀涵", "鄭博叡", "潘意婷"],
-      startHolidayIdx: 2, // 鄭博叡 (1/1~1/3)
-      startWeekdayIdx: 0, // 李劭庭 (1/4)
-      overrides: {}       // { "2027-01-05": memberIndex }
-    };
-
-    const STORAGE_KEY = "duty_roster_116_state_v2";
-    let state = loadState();
     let currentMonth = 1;
     let isYearView = false;
-    let yearViewMode = "card"; // "card" | "table"
+    let yearViewMode = "calendar"; // "calendar" | "table"
     let lastImageBlob = null;
     let lastImageFilename = "";
     let scheduleDays = [];
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.members) && parsed.members.length > 0) {
-            return { ...DEFAULT_STATE, ...parsed };
-          }
-        }
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
 
     function pad(n) {
       return String(n).padStart(2, "0");
@@ -630,9 +559,7 @@
           holidayName,
           isOff,
           type: "weekday", // "weekday" | "single_holiday" | "holiday_rot"
-          autoIdx: 0,
-          assignedIdx: 0,
-          isOverride: false
+          assignedIdx: 0
         });
       }
 
@@ -664,37 +591,24 @@
       }
 
       // 執行排班輪番
-      const n = state.members.length;
-      let wIdx = ((state.startWeekdayIdx % n) + n) % n;
-      let hIdx = ((state.startHolidayIdx % n) + n) % n;
+      const n = MEMBERS.length;
+      let wIdx = START_WEEKDAY_IDX;
+      let hIdx = START_HOLIDAY_IDX;
 
       let idx = 0;
       while (idx < days.length) {
         if (days[idx].type === "holiday_rot") {
           let j = idx;
           while (j < days.length && days[j].type === "holiday_rot") {
-            days[j].autoIdx = hIdx;
+            days[j].assignedIdx = hIdx;
             j++;
           }
           hIdx = (hIdx + 1) % n;
           idx = j;
         } else {
-          // 平日與單獨插在平日中的國定假日，皆走平日輪
-          days[idx].autoIdx = wIdx;
+          days[idx].assignedIdx = wIdx;
           wIdx = (wIdx + 1) % n;
           idx++;
-        }
-      }
-
-      // 套用手動調班
-      for (const item of days) {
-        const ov = state.overrides[item.key];
-        if (typeof ov === "number" && ov >= 0 && ov < n) {
-          item.assignedIdx = ov;
-          item.isOverride = true;
-        } else {
-          item.assignedIdx = item.autoIdx;
-          item.isOverride = false;
         }
       }
 
@@ -713,99 +627,6 @@
       }
     }
 
-    function renderMemberSettings() {
-      const list = document.getElementById("memberList");
-      list.innerHTML = "";
-      state.members.forEach((name, idx) => {
-        const row = document.createElement("div");
-        row.className = "member-row";
-        row.innerHTML = `
-          <span class="color-dot" style="background:${MEMBER_COLORS[idx % MEMBER_COLORS.length]}"></span>
-          <span style="width:24px; font-weight:600;">${idx + 1}.</span>
-          <input type="text" value="${name}" data-idx="${idx}" />
-          <button class="btn btn-outline btn-sm" data-move="up" data-idx="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
-          <button class="btn btn-outline btn-sm" data-move="down" data-idx="${idx}" ${idx === state.members.length - 1 ? "disabled" : ""}>↓</button>
-          <button class="btn btn-outline btn-sm" data-del="${idx}" ${state.members.length <= 1 ? "disabled" : ""}>刪除</button>
-        `;
-        list.appendChild(row);
-      });
-
-      list.querySelectorAll('input[type="text"]').forEach(inp => {
-        inp.addEventListener("change", (e) => {
-          const i = Number(e.target.dataset.idx);
-          state.members[i] = e.target.value.trim() || `成員${i + 1}`;
-          saveState();
-          renderAll();
-        });
-      });
-
-      list.querySelectorAll("button[data-move]").forEach(btn => {
-        btn.addEventListener("click", (e) => {
-          const i = Number(e.target.dataset.idx);
-          const dir = e.target.dataset.move === "up" ? -1 : 1;
-          const j = i + dir;
-          if (j < 0 || j >= state.members.length) return;
-          [state.members[i], state.members[j]] = [state.members[j], state.members[i]];
-          state.overrides = {};
-          saveState();
-          renderAll();
-        });
-      });
-
-      list.querySelectorAll("button[data-del]").forEach(btn => {
-        btn.addEventListener("click", (e) => {
-          if (state.members.length <= 1) return;
-          const i = Number(e.target.dataset.del);
-          state.members.splice(i, 1);
-          state.overrides = {};
-          saveState();
-          renderAll();
-        });
-      });
-    }
-
-    function calcStats(daysSubset) {
-      return state.members.map((name, idx) => {
-        let weekday = 0;
-        let singleHol = 0;
-        let holidayRot = 0;
-        for (const d of daysSubset) {
-          if (d.assignedIdx === idx) {
-            if (d.type === "holiday_rot") holidayRot++;
-            else if (d.type === "single_holiday") singleHol++;
-            else weekday++;
-          }
-        }
-        return {
-          name,
-          idx,
-          weekday,
-          singleHol,
-          weekdayTotal: weekday + singleHol,
-          holidayRot,
-          total: weekday + singleHol + holidayRot
-        };
-      });
-    }
-
-    function renderStatsGrid(containerId, daysSubset) {
-      const container = document.getElementById(containerId);
-      const stats = calcStats(daysSubset);
-      container.innerHTML = stats.map(s => `
-        <div class="stat-card">
-          <div class="name">
-            <span class="color-dot" style="background:${MEMBER_COLORS[s.idx % MEMBER_COLORS.length]}"></span>
-            ${s.name}
-          </div>
-          <div class="nums">
-            平日輪：<strong>${s.weekdayTotal}</strong> 天${s.singleHol > 0 ? `（含單日假 ${s.singleHol}）` : ""}<br />
-            假日輪：<strong>${s.holidayRot}</strong> 天<br />
-            合計：<strong>${s.total}</strong> 天
-          </div>
-        </div>
-      `).join("");
-    }
-
     function renderSingleMonth() {
       const mDays = scheduleDays.filter(d => d.month === currentMonth);
       document.getElementById("singleTitle").textContent = `${ROC_YEAR}年${currentMonth}月份輪值表`;
@@ -814,7 +635,7 @@
       thead.innerHTML = `<tr>
         <th style="width:60px;">日期</th>
         <th style="width:120px;">星期</th>
-        ${state.members.map(m => `<th>${m}</th>`).join("")}
+        ${MEMBERS.map(m => `<th>${m}</th>`).join("")}
       </tr>`;
 
       const tbody = document.getElementById("singleTbody");
@@ -826,20 +647,16 @@
           ? `<span class="badge badge-single">平日輪</span>`
           : "";
         const hNote = d.holidayName ? `<span class="badge badge-note">${d.holidayName}</span>` : "";
-        const cells = state.members.map((_, idx) => {
-          const mark = d.assignedIdx === idx ? (d.isOverride ? "值*" : "值") : "";
+        const cells = MEMBERS.map((_, idx) => {
+          const mark = d.assignedIdx === idx ? "值" : "";
           return `<td style="font-weight:${mark ? "700" : "400"};">${mark}</td>`;
         }).join("");
-        return `<tr class="${cls}" data-key="${d.key}">
+        return `<tr class="${cls}">
           <td>${d.day}</td>
           <td>${d.dowText}${badge}${hNote}</td>
           ${cells}
         </tr>`;
       }).join("");
-
-      tbody.querySelectorAll("tr").forEach(tr => {
-        tr.addEventListener("click", () => openSwapModal(tr.dataset.key));
-      });
 
       const noteBox = document.getElementById("monthNote");
       const notes = [];
@@ -852,35 +669,58 @@
       } else {
         noteBox.classList.add("hidden");
       }
-
-      renderStatsGrid("singleStats", mDays);
     }
 
     function renderYearView() {
       const container = document.getElementById("yearContent");
-      if (yearViewMode === "card") {
-        let html = `<div class="year-grid">`;
+      if (yearViewMode === "calendar") {
+        let html = `<div class="year-cal-grid">`;
         for (let m = 1; m <= 12; m++) {
           const mDays = scheduleDays.filter(d => d.month === m);
-          html += `<div class="month-mini-card">
+          const firstDow = mDays[0].dow; // 0=日 .. 6=六
+
+          html += `<div class="cal-card">
             <h3>${ROC_YEAR}年 ${m}月</h3>
-            <table class="mini-table">
-              <thead><tr><th>日</th><th>星期</th><th>值日人員</th></tr></thead>
-              <tbody>
-                ${mDays.map(d => {
-                  const cls = d.type === "holiday_rot"
-                    ? "is-holiday-rot"
-                    : (d.type === "single_holiday" ? "is-single-holiday" : "");
-                  const bg = MEMBER_COLORS[d.assignedIdx % MEMBER_COLORS.length];
-                  return `<tr class="${cls}">
-                    <td>${d.day}</td>
-                    <td>${d.dowText.replace("星期", "")}${d.type === "single_holiday" ? "(平)" : ""}</td>
-                    <td style="background:${bg}; font-weight:600;">${state.members[d.assignedIdx]}</td>
-                  </tr>`;
-                }).join("")}
-              </tbody>
-            </table>
-          </div>`;
+            <table class="cal-table">
+              <thead>
+                <tr>
+                  ${SHORT_WEEKDAYS.map((w, idx) =>
+                    `<th class="${idx === 0 ? "sun" : (idx === 6 ? "sat" : "")}">${w}</th>`
+                  ).join("")}
+                </tr>
+              </thead>
+              <tbody>`;
+
+          let col = 0;
+          html += `<tr>`;
+          for (let e = 0; e < firstDow; e++) {
+            html += `<td class="empty-cell"></td>`;
+            col++;
+          }
+          for (const d of mDays) {
+            if (col === 7) {
+              html += `</tr><tr>`;
+              col = 0;
+            }
+            const cls = d.type === "holiday_rot"
+              ? "is-holiday-rot"
+              : (d.type === "single_holiday" ? "is-single-holiday" : "");
+            const pColor = MEMBER_COLORS[d.assignedIdx % MEMBER_COLORS.length];
+            const holTag = d.holidayName
+              ? `<span class="cal-hol-tag">${d.holidayName}${d.type === "single_holiday" ? "(平)" : ""}</span>`
+              : "";
+            html += `<td class="${cls}">
+              <div class="cal-day-num">${d.day}</div>
+              <span class="cal-person" style="background:${pColor};">${MEMBERS[d.assignedIdx]}</span>
+              ${holTag}
+            </td>`;
+            col++;
+          }
+          while (col > 0 && col < 7) {
+            html += `<td class="empty-cell"></td>`;
+            col++;
+          }
+          html += `</tr></tbody></table></div>`;
         }
         html += `</div>`;
         container.innerHTML = html;
@@ -898,7 +738,7 @@
               const bg = d.type === "holiday_rot"
                 ? "#9BC2E6"
                 : (d.type === "single_holiday" ? "#DCE9F5" : MEMBER_COLORS[d.assignedIdx % MEMBER_COLORS.length]);
-              html += `<td style="background:${bg}; font-weight:600;">${state.members[d.assignedIdx]}</td>`;
+              html += `<td style="background:${bg}; font-weight:600;">${MEMBERS[d.assignedIdx]}</td>`;
             }
           }
           html += `</tr>`;
@@ -908,72 +748,32 @@
       }
     }
 
-    function openSwapModal(dateKey) {
-      const d = scheduleDays.find(x => x.key === dateKey);
-      if (!d) return;
-      document.getElementById("swapTitle").textContent = `手動調班：${ROC_YEAR}/${d.month}/${d.day}`;
-      document.getElementById("swapInfo").textContent =
-        `${d.dowText}${d.holidayName ? "（" + d.holidayName + "）" : ""}｜目前値班：${state.members[d.assignedIdx]}`;
-
-      const box = document.getElementById("swapOptions");
-      box.innerHTML = state.members.map((m, idx) => `
-        <button class="btn ${idx === d.assignedIdx ? "btn-primary" : "btn-outline"}" data-pick="${idx}">
-          ${m}${idx === d.autoIdx ? "（系統原排）" : ""}
-        </button>
-      `).join("");
-
-      box.querySelectorAll("button").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const pick = Number(btn.dataset.pick);
-          if (pick === d.autoIdx) delete state.overrides[dateKey];
-          else state.overrides[dateKey] = pick;
-          saveState();
-          document.getElementById("swapModal").classList.add("hidden");
-          renderAll();
-        });
-      });
-
-      document.getElementById("swapModal").classList.remove("hidden");
-    }
-
     function exportExcel() {
       const wb = XLSX.utils.book_new();
 
       const addMonthSheet = (m) => {
         const mDays = scheduleDays.filter(d => d.month === m);
-        const rows = [["日期", "星期", ...state.members, "備註"]];
+        const rows = [["日期", "星期", ...MEMBERS, "備註"]];
         mDays.forEach(d => {
           const r = [d.day, d.dowText];
-          state.members.forEach((_, idx) => r.push(d.assignedIdx === idx ? "值" : ""));
+          MEMBERS.forEach((_, idx) => r.push(d.assignedIdx === idx ? "值" : ""));
           const note = d.type === "single_holiday"
             ? `${d.holidayName}(平日輪)`
             : d.holidayName;
           r.push(note);
           rows.push(r);
         });
-        const stats = calcStats(mDays);
-        rows.push([]);
-        rows.push(["平日輪統計", "", ...stats.map(s => s.weekdayTotal)]);
-        rows.push(["假日輪統計", "", ...stats.map(s => s.holidayRot)]);
-        rows.push(["總計", "", ...stats.map(s => s.total)]);
         const ws = XLSX.utils.aoa_to_sheet(rows);
         XLSX.utils.book_append_sheet(wb, ws, `${m}月`);
       };
 
       if (isYearView) {
-        // 全年統計
-        const yStats = calcStats(scheduleDays);
-        const sRows = [["姓名", "平日輪(含單日假)", "假日輪", "合計"]];
-        yStats.forEach(s => sRows.push([s.name, s.weekdayTotal, s.holidayRot, s.total]));
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sRows), "全年統計");
-
-        // 全年每日總覽
         const wRows = [["日\\月", ...Array.from({ length: 12 }, (_, i) => `${i + 1}月`)]];
         for (let day = 1; day <= 31; day++) {
           const r = [day];
           for (let m = 1; m <= 12; m++) {
             const d = scheduleDays.find(x => x.month === m && x.day === day);
-            r.push(d ? state.members[d.assignedIdx] : "");
+            r.push(d ? MEMBERS[d.assignedIdx] : "");
           }
           wRows.push(r);
         }
@@ -994,7 +794,6 @@
       btn.disabled = true;
 
       try {
-        // 等待字型就緒，避免文字寬度計算錯誤
         if (document.fonts && document.fonts.ready) {
           await document.fonts.ready;
         }
@@ -1015,7 +814,6 @@
             const clonedTarget = clonedDoc.getElementById(targetId);
             if (!clonedTarget) return;
 
-            // 移除外層寬度限制，讓複製出來的區塊以固定桌機寬度排版
             clonedTarget.classList.add("exporting-capture");
             clonedTarget.style.width = exportWidth + "px";
             clonedTarget.style.maxWidth = exportWidth + "px";
@@ -1057,7 +855,6 @@
     function renderAll() {
       buildYearSchedule();
       renderMonthSelect();
-      renderMemberSettings();
       if (isYearView) {
         document.getElementById("singleViewPanel").classList.add("hidden");
         document.getElementById("yearViewPanel").classList.remove("hidden");
@@ -1072,25 +869,6 @@
     }
 
     // 事件綁定
-    document.getElementById("settingsToggle").addEventListener("click", () => {
-      const body = document.getElementById("settingsBody");
-      const arrow = document.getElementById("settingsArrow");
-      body.classList.toggle("hidden");
-      arrow.textContent = body.classList.contains("hidden") ? "▼" : "▲";
-    });
-
-    document.getElementById("btnAddMember").addEventListener("click", () => {
-      state.members.push(`成員${state.members.length + 1}`);
-      saveState();
-      renderAll();
-    });
-
-    document.getElementById("btnResetOverrides").addEventListener("click", () => {
-      state.overrides = {};
-      saveState();
-      renderAll();
-    });
-
     document.getElementById("monthSelect").addEventListener("change", (e) => {
       currentMonth = Number(e.target.value);
       renderSingleMonth();
@@ -1119,7 +897,7 @@
     });
 
     document.getElementById("btnYearCard").addEventListener("click", () => {
-      yearViewMode = "card";
+      yearViewMode = "calendar";
       document.getElementById("btnYearCard").className = "btn btn-primary btn-sm";
       document.getElementById("btnYearTable").className = "btn btn-outline btn-sm";
       renderYearView();
@@ -1140,9 +918,6 @@
     });
     document.getElementById("btnCloseModal2").addEventListener("click", () => {
       document.getElementById("imgModal").classList.add("hidden");
-    });
-    document.getElementById("btnCloseSwap").addEventListener("click", () => {
-      document.getElementById("swapModal").classList.add("hidden");
     });
 
     document.getElementById("btnDownloadImg").addEventListener("click", () => {
