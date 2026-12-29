@@ -505,6 +505,23 @@
     .btn-safari:hover {
       background: #0369a1;
     }
+    /* 系統訊息提示（取代 alert） */
+    .toast-msg {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      z-index: 2000;
+      max-width: 90vw;
+      text-align: center;
+      line-height: 1.5;
+    }
     @media (max-width: 600px) {
       .container { padding: 10px; }
       header { padding: 12px; }
@@ -635,6 +652,9 @@
     </div>
   </div>
 
+  <!-- 輕量訊息提示框（取代 alert） -->
+  <div id="toastMsg" class="toast-msg hidden"></div>
+
   <script>
     const YEAR = 2027; // 民國116年
     const ROC_YEAR = 116;
@@ -682,6 +702,31 @@
     let scheduleDays = [];
     let selectedIcsMember = "0"; // "0".."3"
     let selectedIcsMonth = 1;
+    let toastTimer = null;
+
+    function showToast(msg, duration = 3500) {
+      const el = document.getElementById("toastMsg");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add("hidden");
+      }, duration);
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
 
     function pad(n) {
       return String(n).padStart(2, "0");
@@ -820,7 +865,6 @@
       const rangeVal = String(selectedIcsMonth);
 
       let targetDays = scheduleDays.filter(d => d.month === selectedIcsMonth);
-
       const mIdx = Number(memberVal);
       targetDays = targetDays.filter(d => d.assignedIdx === mIdx);
       return { targetDays, memberVal, rangeVal };
@@ -851,22 +895,6 @@
           + `&dates=${fmtGcalDate(startDt)}/${fmtGcalDate(endDt)}`
           + `&details=${encodeURIComponent(desc)}`;
 
-        const icsContent = [
-          "BEGIN:VCALENDAR",
-          "VERSION:2.0",
-          "PRODID:-//Duty Roster 116//TW",
-          "CALSCALE:GREGORIAN",
-          "BEGIN:VEVENT",
-          `UID:${d.key}-${d.assignedIdx}@duty-roster-116`,
-          `DTSTART;VALUE=DATE:${fmtGcalDate(startDt)}`,
-          `DTEND;VALUE=DATE:${fmtGcalDate(endDt)}`,
-          `SUMMARY:${summary}`,
-          `DESCRIPTION:${desc}`,
-          "END:VEVENT",
-          "END:VCALENDAR"
-        ].join("\r\n");
-        const icsDataUrl = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsContent)}`;
-
         return `
           <div class="quick-item">
             <div class="quick-item-info">
@@ -875,11 +903,39 @@
             </div>
             <div class="quick-item-actions">
               <a class="btn btn-gcal" href="${gcalUrl}" target="_blank" rel="noopener noreferrer">加入GOOGLE日曆</a>
-              <a class="btn btn-ical" href="${icsDataUrl}" download="${d.key}_${memberName}.ics">加入IPHONE行事曆</a>
+              <button type="button" class="btn btn-ical" onclick="openIphoneCalendar('${d.key}', ${d.month}, ${d.day}, '${memberName}', '${desc.replace(/'/g, "\\'")}')">加入IPHONE行事曆</button>
             </div>
           </div>
         `;
       }).join("");
+    }
+
+    function openIphoneCalendar(key, month, day, memberName, desc) {
+      const startDt = new Date(YEAR, month - 1, day);
+      const endDt = new Date(YEAR, month - 1, day + 1);
+      const summary = `值日（${memberName}）`;
+      const icsContent = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Duty Roster 116//TW",
+        "CALSCALE:GREGORIAN",
+        "BEGIN:VEVENT",
+        `UID:${key}-${memberName}@duty-roster-116`,
+        `DTSTART;VALUE=DATE:${fmtGcalDate(startDt)}`,
+        `DTEND;VALUE=DATE:${fmtGcalDate(endDt)}`,
+        `SUMMARY:${summary}`,
+        `DESCRIPTION:${desc}`,
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+
+      const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      // 直接導向 Blob URL，不加 download 屬性，讓 iPhone Safari 優先觸發行事曆預覽
+      window.location.href = url;
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 5000);
     }
 
     function renderSingleMonth() {
@@ -1101,7 +1157,7 @@
         document.getElementById("imgPanel").classList.remove("hidden");
         window.scrollTo({ top: 0, behavior: "smooth" });
       } catch (err) {
-        alert("圖片產生失敗：" + err.message);
+        showToast("圖片產生失敗：" + err.message);
       } finally {
         btn.textContent = oldText;
         btn.disabled = false;
@@ -1208,13 +1264,11 @@
         const safariUrl = "x-safari-" + currentUrl;
         window.location.href = safariUrl;
         setTimeout(() => {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(currentUrl).catch(() => {});
-          }
-          alert("若瀏覽器未自動切換，請點選畫面右下角「⋯」→「在 Safari 中開啟」，或已為您複製網址，可直接貼到 Safari 打開。");
+          copyTextFallback(currentUrl);
+          showToast("若瀏覽器未自動切換，請點選畫面右下角「⋯」→「在 Safari 中開啟」，或已為您複製網址，可直接貼到 Safari 打開。");
         }, 800);
       } else {
-        alert("目前的頁面為本機檔案，請使用 Safari 直接開啟此 HTML 檔案。");
+        showToast("目前的頁面為本機檔案，請使用 Safari 直接開啟此 HTML 檔案。");
       }
     });
 
@@ -1249,7 +1303,7 @@
           await navigator.share({ files: [file], title: lastImageFilename });
         } catch (e) {}
       } else {
-        alert("目前的瀏覽器不支援直接分享圖片，請直接「長按預覽圖片 → 加入照片／儲存圖片」，或按右側「下載 PNG 檔」。");
+        showToast("目前的瀏覽器不支援直接分享圖片，請直接「長按預覽圖片 → 加入照片／儲存圖片」，或按右側「下載 PNG 檔」。");
       }
     });
 
