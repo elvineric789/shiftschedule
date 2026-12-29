@@ -392,7 +392,8 @@
       padding: 8px 12px;
       text-align: left;
       line-height: 1.5;
-      margin-top: 12px;
+      margin-top: 0;
+      margin-bottom: 14px;
     }
     /* 單日快速加入行事曆清單 */
     .quick-list-box {
@@ -400,7 +401,6 @@
       border-radius: 8px;
       overflow: hidden;
       text-align: left;
-      margin-bottom: 12px;
     }
     .quick-list-header {
       background: #f1f5f9;
@@ -596,10 +596,30 @@
         <button class="btn btn-outline btn-sm" id="btnBackFromIcs">← 返回輪值表</button>
       </div>
       <div>
+        <!-- iPhone 使用者提醒（移至上方） -->
+        <div class="safari-box" id="safariBox">
+          <div class="safari-box-text">
+            🧭 <strong>iPhone 使用者提醒：</strong>若目前在 LINE 或其他 App 內建瀏覽器開啟，「加入IPHONE行事曆」可能無法直接跳出預覽，請先切換至 Safari 開啟。
+          </div>
+          <button type="button" class="btn btn-safari" id="btnOpenSafari">一鍵切換至 Safari</button>
+        </div>
+
+        <!-- 操作說明（移至上方） -->
+        <div class="cal-hint">
+          <strong>操作說明：</strong><br />
+          1. 下方選擇要匯入的<strong>成員</strong>與<strong>月份</strong>。<br />
+          2. <strong>加入GOOGLE日曆：</strong>點擊後直接開啟 Google 日曆新增全天事件，按「儲存」即可。<br />
+          3. <strong>加入IPHONE行事曆：</strong>在 Safari 中點擊會直接跳出 Apple 行事曆預覽，點選「加入」即可。<br />
+          <span style="color:#6b7280;">（以上兩種方式皆為全天事件，且不會加入前一天提醒）</span>
+        </div>
+
+        <!-- 成員按鈕網格（不含全部人員） -->
         <div class="form-group">
           <label>選擇匯入成員</label>
           <div class="btn-group-grid" id="icsMemberBtns"></div>
         </div>
+
+        <!-- 月份按鈕網格（1月～12月，不含全年） -->
         <div class="form-group">
           <label>選擇匯入月份</label>
           <div class="btn-group-months" id="icsRangeBtns"></div>
@@ -612,21 +632,6 @@
             <span id="quickListCount" style="color:var(--primary);"></span>
           </div>
           <div class="quick-list" id="quickGcalList"></div>
-        </div>
-
-        <div class="safari-box" id="safariBox">
-          <div class="safari-box-text">
-            🧭 <strong>iPhone 使用者提醒：</strong>若目前在 LINE 或其他 App 內建瀏覽器開啟，「加入IPHONE行事曆」可能無法直接跳出預覽，請先切換至 Safari 開啟。
-          </div>
-          <button type="button" class="btn btn-safari" id="btnOpenSafari">一鍵切換至 Safari</button>
-        </div>
-
-        <div class="cal-hint">
-          <strong>操作說明：</strong><br />
-          1. 上方選擇要匯入的<strong>成員</strong>與<strong>月份</strong>。<br />
-          2. <strong>加入GOOGLE日曆：</strong>點擊後直接開啟 Google 日曆新增全天事件，按「儲存」即可。<br />
-          3. <strong>加入IPHONE行事曆：</strong>在 Safari 中點擊會直接跳出 Apple 行事曆預覽，點選「加入」即可。<br />
-          <span style="color:#6b7280;">（以上兩種方式皆為全天事件，且不會加入前一天提醒）</span>
         </div>
       </div>
     </div>
