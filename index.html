@@ -401,7 +401,7 @@
       border-radius: 8px;
       background: #fff;
     }
-    .ics-hint {
+    .cal-hint {
       font-size: 0.82rem;
       color: #4b5563;
       background: #f8fafc;
@@ -410,15 +410,7 @@
       padding: 8px 12px;
       text-align: left;
       line-height: 1.5;
-      margin-bottom: 12px;
-    }
-    .ics-hint a {
-      color: var(--primary);
-      font-weight: 600;
-      text-decoration: none;
-    }
-    .ics-hint a:hover {
-      text-decoration: underline;
+      margin-top: 12px;
     }
     /* 單日快速加入 Google 日曆清單 */
     .quick-list-box {
@@ -439,7 +431,7 @@
       align-items: center;
     }
     .quick-list {
-      max-height: 220px;
+      max-height: 280px;
       overflow-y: auto;
     }
     .quick-item {
@@ -583,30 +575,24 @@
         </div>
         <div class="form-group">
           <label for="icsRangeSelect">選擇匯入範圍</label>
-          <select id="icsRangeSelect">
-            <option value="month">僅目前檢視的月份</option>
-            <option value="year">全年 12 個月（116年）</option>
-          </select>
+          <select id="icsRangeSelect"></select>
         </div>
 
         <!-- 單筆一鍵加入 Google 日曆清單 -->
         <div class="quick-list-box">
           <div class="quick-list-header">
-            <span>📅 單筆快速加入 Google 日曆（免下載檔案）</span>
+            <span>📅 單筆快速加入 Google 日曆</span>
             <span id="quickListCount" style="color:var(--primary);"></span>
           </div>
           <div class="quick-list" id="quickGcalList"></div>
         </div>
 
-        <div class="ics-hint" style="margin-top: 12px;">
-          • <strong>批次匯入說明：</strong>上方清單可<strong>免下載、一筆一筆直接加入 Google 日曆</strong>；若想一次匯入整年，可使用下方下載 <code>.ics</code> 檔，再到
-          <a href="https://calendar.google.com/calendar/u/0/r/settings/export" target="_blank" rel="noopener noreferrer">Google 日曆匯入頁面 ↗</a> 上傳（皆無前一天提醒）。
+        <div class="cal-hint">
+          • 點擊每一列右側的「<strong>＋ 加入日曆</strong>」，會直接開啟 Google 日曆新增全天事件（無前一天提醒）。
         </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-outline" id="btnCloseIcsModal2">關閉</button>
-        <button class="btn btn-purple" id="btnShareIcs">分享 .ics</button>
-        <button class="btn btn-green" id="btnDownloadIcs">下載 .ics 檔</button>
       </div>
     </div>
   </div>
@@ -665,7 +651,7 @@
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     }
 
-    function fmtIcsDate(d) {
+    function fmtGcalDate(d) {
       return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
     }
 
@@ -764,13 +750,20 @@
         `<option value="all">全部人員</option>`;
     }
 
-    function getFilteredIcsDays() {
+    function renderIcsRangeSelect() {
+      const sel = document.getElementById("icsRangeSelect");
+      let html = "";
+      for (let m = 1; m <= 12; m++) {
+        html += `<option value="${m}">${ROC_YEAR}年 ${m}月</option>`;
+      }
+      sel.innerHTML = html;
+    }
+
+    function getFilteredCalendarDays() {
       const memberVal = document.getElementById("icsMemberSelect").value;
       const rangeVal = document.getElementById("icsRangeSelect").value;
 
-      let targetDays = rangeVal === "year"
-        ? scheduleDays
-        : scheduleDays.filter(d => d.month === currentMonth);
+      let targetDays = scheduleDays.filter(d => d.month === Number(rangeVal));
 
       if (memberVal !== "all") {
         const mIdx = Number(memberVal);
@@ -780,7 +773,7 @@
     }
 
     function renderQuickGcalList() {
-      const { targetDays, memberVal } = getFilteredIcsDays();
+      const { targetDays, memberVal } = getFilteredCalendarDays();
       const listEl = document.getElementById("quickGcalList");
       const countEl = document.getElementById("quickListCount");
 
@@ -801,7 +794,7 @@
 
         const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE`
           + `&text=${encodeURIComponent(summary)}`
-          + `&dates=${fmtIcsDate(startDt)}/${fmtIcsDate(endDt)}`
+          + `&dates=${fmtGcalDate(startDt)}/${fmtGcalDate(endDt)}`
           + `&details=${encodeURIComponent(desc)}`;
 
         return `
@@ -973,78 +966,6 @@
       }
     }
 
-    function buildIcsPayload() {
-      const { targetDays, memberVal, rangeVal } = getFilteredIcsDays();
-
-      const lines = [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//Duty Roster 116//TW",
-        "CALSCALE:GREGORIAN",
-        "METHOD:PUBLISH"
-      ];
-
-      targetDays.forEach(d => {
-        const startDt = new Date(YEAR, d.month - 1, d.day);
-        const endDt = new Date(YEAR, d.month - 1, d.day + 1);
-        const memberName = MEMBERS[d.assignedIdx];
-        const rotType = d.type === "holiday_rot" ? "假日輪" : "平日輪";
-        const desc = d.holidayName ? `${rotType}（${d.holidayName}）` : rotType;
-        const summary = memberVal === "all" ? `值班 - ${memberName}` : `值日（${memberName}）`;
-
-        lines.push(
-          "BEGIN:VEVENT",
-          `UID:${d.key}-${d.assignedIdx}@duty-roster-116`,
-          `DTSTART;VALUE=DATE:${fmtIcsDate(startDt)}`,
-          `DTEND;VALUE=DATE:${fmtIcsDate(endDt)}`,
-          `SUMMARY:${summary}`,
-          `DESCRIPTION:${desc}`,
-          "END:VEVENT"
-        );
-      });
-
-      lines.push("END:VCALENDAR");
-
-      const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
-      const memberLabel = memberVal === "all" ? "全部" : MEMBERS[Number(memberVal)];
-      const rangeLabel = rangeVal === "year" ? "全年" : `${currentMonth}月`;
-      const filename = `${ROC_YEAR}年${rangeLabel}輪值表_${memberLabel}.ics`;
-
-      return { blob, filename };
-    }
-
-    function exportIcs() {
-      const { blob, filename } = buildIcsPayload();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      document.getElementById("icsModal").classList.add("hidden");
-    }
-
-    async function shareIcs() {
-      const { blob, filename } = buildIcsPayload();
-      const file = new File([blob], filename, { type: "text/calendar;charset=utf-8" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: filename
-          });
-          document.getElementById("icsModal").classList.add("hidden");
-        } catch (e) {
-          // 使用者取消分享時不做錯誤提示
-        }
-      } else {
-        alert("目前的瀏覽器不支援直接傳送至日曆 App，已改為下載 .ics 檔案。下載後請從「檔案」App 或 Google 日曆匯入。");
-        exportIcs();
-      }
-    }
-
     async function exportImage() {
       const btn = document.getElementById("btnImage");
       const oldText = btn.textContent;
@@ -1114,6 +1035,7 @@
       buildYearSchedule();
       renderMonthSelect();
       renderIcsMemberSelect();
+      renderIcsRangeSelect();
       if (isYearView) {
         document.getElementById("singleViewPanel").classList.add("hidden");
         document.getElementById("yearViewPanel").classList.remove("hidden");
@@ -1172,7 +1094,7 @@
     document.getElementById("btnExcel").addEventListener("click", exportExcel);
     document.getElementById("btnImage").addEventListener("click", exportImage);
     document.getElementById("btnIcs").addEventListener("click", () => {
-      document.getElementById("icsRangeSelect").value = isYearView ? "year" : "month";
+      document.getElementById("icsRangeSelect").value = String(currentMonth);
       renderQuickGcalList();
       document.getElementById("icsModal").classList.remove("hidden");
     });
@@ -1186,8 +1108,6 @@
     document.getElementById("btnCloseIcsModal2").addEventListener("click", () => {
       document.getElementById("icsModal").classList.add("hidden");
     });
-    document.getElementById("btnShareIcs").addEventListener("click", shareIcs);
-    document.getElementById("btnDownloadIcs").addEventListener("click", exportIcs);
 
     document.getElementById("btnCloseModal").addEventListener("click", () => {
       document.getElementById("imgModal").classList.add("hidden");
