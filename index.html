@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>116年（2027年）輪值表產生小工具</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 SheetJS (匯出真實 .xlsx Excel 檔案) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- 載入 html2canvas (擷取表格區域下載為 PNG 圖片) -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <style>
+        /* 自訂字體與基礎樣式，兼顧螢幕閱讀與公文列印質感 */
+        body {
+            font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+
+        /* 輪值表主體字體：標楷體/明體感，還原參考圖風格 */
+        .roster-font {
+            font-family: "DFKai-SB", "BiauKai", "標楷體", "PMingLiU", "新細明體", serif;
+        }
+
+        /* 表格樣式 */
+        .roster-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        .roster-table th,
+        .roster-table td {
+            border: 1px solid #000000;
+            text-align: center;
+            vertical-align: middle;
+            padding: 5px 4px;
+            font-size: 16px;
+            line-height: 1.25;
+        }
+        .roster-table th {
+            font-weight: 600;
+            background-color: #ffffff;
+        }
+
+        /* 假日底色：還原參考圖的柔和藍色 */
+        .holiday-row td {
+            background-color: #9BC2E6 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        /* 插在上班日中間的國定假日（比照上班日輪番） */
+        .isolated-holiday-row td {
+            background-color: #DCE9F5 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        /* 單日國定假日小標籤 */
+        .inline-tag {
+            display: inline-block;
+            font-size: 11px;
+            line-height: 1.1;
+            padding: 1px 4px;
+            margin-left: 4px;
+            border-radius: 3px;
+            background-color: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+            font-family: "Microsoft JhengHei", sans-serif;
+            vertical-align: middle;
+        }
+
+        /* 滑鼠懸停提示可點擊換班 */
+        .roster-row {
+            cursor: pointer;
+            transition: filter 0.15s ease;
+        }
+        .roster-row:hover td {
+            filter: brightness(0.95);
+        }
+
+        /* 手動調班標記小提示（螢幕顯示，列印隱藏） */
+        .override-badge {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 9999px;
+            background-color: #ef4444;
+            margin-left: 3px;
+            vertical-align: super;
+        }
+
+        /* 全年輪值表專用樣式 */
+        .annual-mini-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 12px;
+        }
+        .annual-mini-table th,
+        .annual-mini-table td {
+            border: 1px solid #cbd5e1;
+            text-align: center;
+            vertical-align: middle;
+            padding: 3px 2px;
+            line-height: 1.25;
+        }
+        .annual-mini-table th {
+            background-color: #f8fafc;
+            font-weight: 700;
+            color: #334155;
+        }
+        .annual-matrix-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+        .annual-matrix-table th,
+        .annual-matrix-table td {
+            border: 1px solid #94a3b8;
+            text-align: center;
+            vertical-align: middle;
+            padding: 3px 2px;
+            white-space: nowrap;
+        }
+        .annual-matrix-table th {
+            background-color: #f1f5f9;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .annual-cell-holiday {
+            background-color: #9BC2E6 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .annual-cell-isolated {
+            background-color: #DCE9F5 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        /* 成員柔和色票標籤（用於全年輪值表一眼辨識） */
+        .member-pill {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.3;
+            border: 1px solid transparent;
+        }
+
+        /* 列印專用樣式：確保單頁 A4 直式完整漂亮呈現 */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 8mm 10mm;
+            }
+            body {
+                background-color: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-container {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+            }
+            .roster-table th,
+            .roster-table td {
+                padding: 3.5px 4px !important;
+                font-size: 14px !important;
+                border: 1px solid #000000 !important;
+            }
+            .holiday-row td {
+                background-color: #9BC2E6 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .isolated-holiday-row td {
+                background-color: #DCE9F5 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .inline-tag {
+                font-size: 9px !important;
+                padding: 0 3px !important;
+                border: 1px solid #666 !important;
+                color: #000 !important;
+                background-color: transparent !important;
+            }
+            .print-title {
+                font-size: 24px !important;
+                margin-bottom: 6px !important;
+            }
+            .override-badge {
+                display: none !important;
+            }
+            .print-notes {
+                font-size: 12px !important;
+                margin-top: 6px !important;
+                border-top: 1px dashed #666;
+                padding-top: 4px;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen py-4 px-2 sm:px-4">
+
+    <div class="max-w-4xl mx-auto">
+        <!-- 頂部控制面板（列印時隱藏） -->
+        <div class="no-print bg-white rounded-xl shadow-md border border-gray-200 p-4 mb-5">
+            <!-- 標題列 -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-gray-200">
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-gray-800 flex items-center gap-2">
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-600 text-white text-sm font-bold">116</span>
+                        輪值表產生小工具
+                    </h1>
+                    <p class="text-xs sm:text-sm text-gray-500 mt-1">
+                        基準：民國116年（2027年）政府行政機關辦公日曆表（全年免補班，共121天放假）
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="exportExcel()" id="exportExcelBtn" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg shadow-sm transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        EXCEL檔案
+                    </button>
+                    <button onclick="exportImage()" id="exportImageBtn" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg shadow-sm transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        圖片檔
+                    </button>
+                    <button onclick="toggleAnnualView()" id="toggleAnnualBtn" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg shadow-sm transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        生成全年輪值表
+                    </button>
+                </div>
+            </div>
+
+            <!-- 月份切換列 -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-b border-gray-100">
+                <div class="flex items-center gap-2" id="monthNavGroup">
+                    <button onclick="changeMonth(-1)" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-medium transition disabled:opacity-40" id="prevMonthBtn">
+                        ◀ 上一月
+                    </button>
+                    <select id="monthSelect" onchange="selectMonth(parseInt(this.value))" class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-semibold text-gray-800 bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                        <!-- JS 動態產生 1~12 月 -->
+                    </select>
+                    <button onclick="changeMonth(1)" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-medium transition disabled:opacity-40" id="nextMonthBtn">
+                        下一月 ▶
+                    </button>
+                </div>
+
+                <!-- 全年輪值表子檢視切換（僅在全年模式顯示） -->
+                <div class="hidden items-center gap-2" id="annualSubViewGroup">
+                    <span class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">全年檢視模式</span>
+                    <div class="inline-flex rounded-lg border border-gray-300 overflow-hidden text-xs font-medium">
+                        <button onclick="setAnnualLayout('cards')" id="annualCardsBtn" class="px-3 py-1.5 bg-indigo-600 text-white transition">卡片檢視</button>
+                        <button onclick="setAnnualLayout('matrix')" id="annualMatrixBtn" class="px-3 py-1.5 bg-white text-gray-700 hover:bg-gray-50 transition">總表檢視</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleSettings()" id="toggleSettingsBtn" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-sm font-medium transition flex items-center gap-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        成員與排班設定
+                    </button>
+                    <button onclick="openResetModal()" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-sm font-medium transition">
+                        重置為預設
+                    </button>
+                </div>
+            </div>
+
+            <!-- 可折疊設定面板 -->
+            <div id="settingsPanel" class="hidden pt-4 border-t border-gray-200 mt-1 space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- 成員管理 -->
+                    <div class="bg-gray-50 p-3.5 rounded-lg border border-gray-200">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <h3 class="text-sm font-bold text-gray-800">小隊成員與輪值順序</h3>
+                            <button onclick="addMember()" class="text-xs px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-md transition">
+                                ＋ 新增成員
+                            </button>
+                        </div>
+                        <div id="memberListContainer" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                            <!-- JS 動態渲染成員清單 -->
+                        </div>
+                        <p class="text-[11px] text-gray-500 mt-2">
+                            提示：可直接修改姓名、使用 ▲▼ 調整輪值順序。變更後排班將自動重新計算。
+                        </p>
+                    </div>
+
+                    <!-- 輪值規則設定 -->
+                    <div class="bg-gray-50 p-3.5 rounded-lg border border-gray-200 space-y-3">
+                        <h3 class="text-sm font-bold text-gray-800">輪值規則與起始基準</h3>
+
+                        <label class="flex items-start gap-2 cursor-pointer">
+                            <input type="checkbox" id="groupHolidayCheckbox" onchange="updateRuleSetting()" class="mt-0.5 rounded text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm text-gray-700">
+                                <strong>連假整段同一人值班</strong><br>
+                                <span class="text-xs text-gray-500">僅適用於「與週六、週日相連」的假日區塊。插在上班日中間的國定假日（端午 6/9、中秋 9/15、教師節 9/28）自動比照上班日輪番。</span>
+                            </span>
+                        </label>
+
+                        <div class="pt-2 border-t border-gray-200 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="text-xs font-medium text-gray-700 whitespace-nowrap">起始計算月份：</label>
+                                <select id="startMonthSelect" onchange="updateRuleSetting()" class="w-40 px-2 py-1 text-xs border border-gray-300 rounded bg-white">
+                                    <!-- JS 動態填入 -->
+                                </select>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="text-xs font-medium text-gray-700 whitespace-nowrap">起始「上班日」首值：</label>
+                                <select id="startWorkdaySelect" onchange="updateRuleSetting()" class="w-40 px-2 py-1 text-xs border border-gray-300 rounded bg-white">
+                                    <!-- JS 動態填入 -->
+                                </select>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="text-xs font-medium text-gray-700 whitespace-nowrap">起始「假日」首值：</label>
+                                <select id="startHolidaySelect" onchange="updateRuleSetting()" class="w-40 px-2 py-1 text-xs border border-gray-300 rounded bg-white">
+                                    <!-- JS 動態填入 -->
+                                </select>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-gray-500">
+                            預設已精準還原 116 年 1 月參考圖（元旦連假：鄭博睿、1/4 上班日：李劭庭），並跨月無縫銜接至 12 月。
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 操作提示 -->
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="flex items-center gap-1">
+                        <span class="inline-block w-3.5 h-3.5 rounded-sm border border-gray-400" style="background-color: #9BC2E6;"></span>
+                        六日／連假（假日輪番）
+                    </span>
+                    <span class="flex items-center gap-1">
+                        <span class="inline-block w-3.5 h-3.5 rounded-sm border border-gray-400" style="background-color: #DCE9F5;"></span>
+                        單日國定假日（依平日輪）
+                    </span>
+                    <span class="flex items-center gap-1">
+                        <span class="inline-block w-2 h-2 rounded-full bg-red-500"></span>
+                        手動臨時調班
+                    </span>
+                </div>
+                <span class="text-blue-600 font-medium" id="interactionHint">💡 點擊表格任一列可手動微調當天值班人員</span>
+            </div>
+        </div>
+
+        <!-- 主體輪值表區域（單月模式） -->
+        <div id="monthlyCaptureArea" class="print-container bg-white rounded-xl shadow-md border border-gray-200 p-4 sm:p-6">
+            <!-- 表格標題 -->
+            <h2 id="rosterTitle" class="roster-font print-title text-center text-2xl sm:text-3xl font-bold tracking-wider mb-3 text-black">
+                116年1月份輪值表
+            </h2>
+
+            <!-- 響應式表格外層 -->
+            <div class="overflow-x-auto">
+                <table class="roster-table roster-font" id="rosterTable">
+                    <thead id="rosterHead">
+                        <!-- JS 動態生成 -->
+                    </thead>
+                    <tbody id="rosterBody">
+                        <!-- JS 動態生成 -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 當月節日備註（螢幕與列印皆顯示） -->
+            <div id="holidayNotes" class="print-notes mt-3 text-xs sm:text-sm text-gray-700 leading-relaxed">
+                <!-- JS 動態生成 -->
+            </div>
+        </div>
+
+        <!-- 全年輪值表區域（全年 12 個月模式） -->
+        <div id="annualCaptureArea" class="hidden print-container bg-white rounded-xl shadow-md border border-gray-200 p-4 sm:p-6">
+            <div class="text-center mb-4">
+                <h2 class="roster-font print-title text-2xl sm:text-3xl font-bold tracking-wider text-black">
+                    116年全年輪值總表
+                </h2>
+                <p class="text-xs sm:text-sm text-gray-500 mt-1">
+                    2027年1月至12月每日值日總覽（含平日輪、六日及相連連假假日輪）
+                </p>
+            </div>
+
+            <!-- 全年各成員統計摘要 -->
+            <div id="annualStatsContainer" class="mb-5 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <h3 class="text-sm font-bold text-slate-800">全年值班天數統計摘要</h3>
+                    <span id="annualSummaryBadge" class="text-xs px-2.5 py-0.5 bg-indigo-50 text-indigo-700 rounded-full font-medium"></span>
+                </div>
+                <div id="annualStatsCards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <!-- JS 動態生成 -->
+                </div>
+            </div>
+
+            <!-- 12 個月卡片檢視容器 -->
+            <div id="annualCardsContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <!-- JS 動態生成 12 個月卡片 -->
+            </div>
+
+            <!-- 12 個月總表矩陣檢視容器 -->
+            <div id="annualMatrixContainer" class="hidden overflow-x-auto">
+                <!-- JS 動態生成全年 31x12 總表 -->
+            </div>
+
+            <!-- 跨年與規則備註 -->
+            <div class="mt-4 pt-3 border-t border-dashed border-gray-300 text-xs text-gray-600 leading-relaxed">
+                <strong>備註：</strong>
+                <span class="inline-block px-1.5 py-0.5 rounded mr-1" style="background-color: #9BC2E6;">藍底</span>為週六、週日及與其相連之連續假期（依假日輪番，整段同一人值班）；
+                <span class="inline-block px-1.5 py-0.5 rounded mx-1" style="background-color: #DCE9F5;">淺灰藍底</span>為插在上班日中間之單獨國定假日（端午 6/9、中秋 9/15、教師節 9/28，比照上班日輪番）。
+                ※ 117年1月1日（六）元旦，故 116年12月31日（五）補假與週六、週日相連為 3 天連假，依假日輪番。
+            </div>
+        </div>
+
+        <!-- 本月值班天數統計卡片（列印時隱藏，方便檢核公平性） -->
+        <div id="monthlyStatsCard" class="no-print mt-5 bg-white rounded-xl shadow-md border border-gray-200 p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-gray-800" id="statsTitle">本月值班天數統計</h3>
+                <span id="monthSummaryBadge" class="text-xs px-2.5 py-1 bg-blue-50 text-blue-700 rounded-full font-medium"></span>
+            </div>
+            <div id="statsCards" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <!-- JS 動態生成統計卡片 -->
+            </div>
+        </div>
+
+        <!-- 頁尾資訊 -->
+        <footer class="no-print text-center text-xs text-gray-400 mt-6 mb-4">
+            116年（2027年）輪值表產生小工具｜所有修改與調班紀錄皆自動儲存於瀏覽器本機
+        </footer>
+    </div>
+
+    <!-- 手動換班 Modal -->
+    <div id="overrideModal" class="no-print fixed inset-0 bg-black bg-opacity-40 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-5 border border-gray-200">
+            <h3 class="text-lg font-bold text-gray-800 mb-1" id="overrideModalTitle">調整值班人員</h3>
+            <p class="text-xs text-gray-500 mb-4" id="overrideModalSubtitle"></p>
+
+            <div id="overrideMemberButtons" class="grid grid-cols-2 gap-2 mb-4">
+                <!-- JS 動態生成成員按鈕 -->
+            </div>
+
+            <div class="flex items-center justify-between pt-3 border-t border-gray-100">
+                <button onclick="clearDateOverride()" class="text-xs text-red-600 hover:text-red-700 font-medium px-2 py-1">
+                    恢復自動排班
+                </button>
+                <button onclick="closeOverrideModal()" class="px-4 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg transition">
+                    取消
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 重置確認 Modal -->
+    <div id="resetModal" class="no-print fixed inset-0 bg-black bg-opacity-40 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-5 border border-gray-200">
+            <h3 class="text-lg font-bold text-gray-800 mb-2">確定要重置為預設值？</h3>
+            <p class="text-sm text-gray-600 mb-5">
+                這將恢復預設的 4 位成員順序、排班規則，並清除所有手動臨時調班紀錄。
+            </p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeResetModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg">
+                    取消
+                </button>
+                <button onclick="confirmReset()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-lg">
+                    確認重置
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 輕量提示 Toast -->
+    <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        提示訊息
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 116年（2027年）政府行政機關辦公日曆表
+        // ==========================================
+        const YEAR = 2027;
+        const ROC_YEAR = 116;
+        const STORAGE_KEY = 'duty_roster_116_state_v1';
+
+        const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+        // 精準的 2027 年國定假日與連假（日期格式 YYYY-MM-DD）
+        const NATIONAL_HOLIDAYS = {
+            // 元旦：2027-01-01 (五) ~ 2027-01-03 (日)
+            '2027-01-01': '元旦',
+            '2027-01-02': '元旦連假',
+            '2027-01-03': '元旦連假',
+
+            // 農曆春節：2027-02-04 (四) ~ 2027-02-10 (三)
+            '2027-02-04': '農曆春節連假',
+            '2027-02-05': '除夕',
+            '2027-02-06': '春節（初一）',
+            '2027-02-07': '春節（初二）',
+            '2027-02-08': '春節（初三）',
+            '2027-02-09': '春節補假',
+            '2027-02-10': '春節連假',
+
+            // 228和平紀念日：2027-02-27 (六) ~ 2027-03-01 (一)
+            '2027-02-27': '228連假',
+            '2027-02-28': '和平紀念日',
+            '2027-03-01': '和平紀念日補假',
+
+            // 兒童節與清明節：2027-04-03 (六) ~ 2027-04-06 (二)
+            '2027-04-03': '兒童節與清明連假',
+            '2027-04-04': '兒童節',
+            '2027-04-05': '清明節',
+            '2027-04-06': '兒童節補假',
+
+            // 勞動節：2027-04-30 (五) ~ 2027-05-02 (日)
+            '2027-04-30': '勞動節補假',
+            '2027-05-01': '勞動節',
+            '2027-05-02': '勞動節連假',
+
+            // 端午節：2027-06-09 (三)
+            '2027-06-09': '端午節',
+
+            // 中秋節：2027-09-15 (三)
+            '2027-09-15': '中秋節',
+
+            // 教師節：2027-09-28 (二)
+            '2027-09-28': '教師節',
+
+            // 國慶日：2027-10-09 (六) ~ 2027-10-11 (一)
+            '2027-10-09': '國慶連假',
+            '2027-10-10': '國慶日',
+            '2027-10-11': '國慶日補假',
+
+            // 臺灣光復節：2027-10-23 (六) ~ 2027-10-25 (一)
+            '2027-10-23': '光復節連假',
+            '2027-10-24': '光復節連假',
+            '2027-10-25': '臺灣光復節',
+
+            // 行憲紀念日：2027-12-24 (五) ~ 2027-12-26 (日)
+            '2027-12-24': '行憲紀念日補假',
+            '2027-12-25': '行憲紀念日',
+            '2027-12-26': '行憲紀念日連假',
+
+            // 117年（2028年）元旦適逢星期六，於 116年12月31日（五）補假
+            '2027-12-31': '元旦補假'
+        };
+
+        // 預設狀態（100% 還原 116 年 1 月參考圖）
+        const DEFAULT_STATE = {
+            members: ['李劭庭', '顏瑀涵', '鄭博睿', '潘意婷'],
+            currentMonth: 1,       // 1 ~ 12
+            groupHolidays: true,   // 連假是否整段同一人值班
+            startMonth: 1,         // 起始計算月份
+            startWorkdayIndex: 0,  // 1月4日(一) 李劭庭 (索引0)
+            startHolidayIndex: 2,  // 1月1日(五) 元旦連假 鄭博睿 (索引2)
+            overrides: {}          // { '2027-01-05': 2 } 手動覆蓋的值班人員索引
+        };
+
+        let state = loadState();
+        let fullYearSchedule = []; // 儲存整年 365 天的自動排班結果
+        let editingDateKey = null; // 當前在 Modal 編輯的日期
+        let viewMode = 'monthly';  // 'monthly' | 'annual'
+        let annualLayout = 'cards'; // 'cards' | 'matrix'
+
+        // 成員柔和色票（全年輪值表辨識用）
+        const MEMBER_COLORS = [
+            { bg: '#fee2e2', text: '#991b1b', border: '#fecaca' }, // 柔紅
+            { bg: '#fef3c7', text: '#92400e', border: '#fde68a' }, // 柔琥珀
+            { bg: '#dcfce7', text: '#166534', border: '#bbf7d0' }, // 柔綠
+            { bg: '#ede9fe', text: '#5b21b6', border: '#ddd6fe' }, // 柔紫
+            { bg: '#cffafe', text: '#155e75', border: '#a5f3fc' }, // 柔青
+            { bg: '#fce7f3', text: '#9d174d', border: '#fbcfe8' }, // 柔粉
+            { bg: '#e0e7ff', text: '#3730a3', border: '#c7d2fe' }, // 柔靛
+            { bg: '#ffedd5', text: '#9a3412', border: '#fed7aa' }  // 柔橘
+        ];
+
+        function getMemberColor(idx) {
+            return MEMBER_COLORS[idx % MEMBER_COLORS.length];
+        }
+
+        // ==========================================
+        // 2. 狀態存取與輔助函式
+        // ==========================================
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return structuredClone(DEFAULT_STATE);
+                const parsed = JSON.parse(raw);
+                return { ...structuredClone(DEFAULT_STATE), ...parsed };
+            } catch (e) {
+                return structuredClone(DEFAULT_STATE);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                // 忽略存儲空間錯誤
+            }
+        }
+
+        function formatDateKey(year, month, day) {
+            const m = String(month).padStart(2, '0');
+            const d = String(day).padStart(2, '0');
+            return `${year}-${m}-${d}`;
+        }
+
+        function isHolidayDate(year, month, day) {
+            const key = formatDateKey(year, month, day);
+            const dow = new Date(year, month - 1, day).getDay();
+            return dow === 0 || dow === 6 || Boolean(NATIONAL_HOLIDAYS[key]);
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('opacity-0');
+            el.classList.add('opacity-100');
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => {
+                el.classList.remove('opacity-100');
+                el.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        // ==========================================
+        // 3. 核心排班演算法（跨月無縫銜接）
+        //    規則：只有與週六、週日相連的連續休假區塊才依【假日輪番】；
+        //          插在上班日中間的單獨國定假日，比照【上班日輪番】。
+        // ==========================================
+        function generateFullYearSchedule() {
+            const memberCount = state.members.length;
+            if (memberCount === 0) return [];
+
+            // 建立整年 365 天的基礎資料
+            const days = [];
+            for (let m = 1; m <= 12; m++) {
+                const daysInMonth = new Date(YEAR, m, 0).getDate();
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const key = formatDateKey(YEAR, m, d);
+                    const dow = new Date(YEAR, m - 1, d).getDay();
+                    const isWeekend = dow === 0 || dow === 6;
+                    const holidayName = NATIONAL_HOLIDAYS[key] || '';
+                    const isOffDay = isWeekend || Boolean(holidayName);
+                    days.push({
+                        key,
+                        month: m,
+                        day: d,
+                        dow,
+                        weekdayName: WEEKDAYS[dow],
+                        isWeekend,
+                        isOffDay,          // 是否為休假日（含六日與國定假日）
+                        isHoliday: false,  // 是否歸類為【假日輪番】（必須與六日相連）
+                        isIsolatedHoliday: false, // 是否為插在上班日中間的國定假日
+                        holidayName,
+                        assignedIndex: 0,
+                        isOverridden: false
+                    });
+                }
+            }
+
+            // 將連續的休假日分組，判斷每個區塊是否包含週六或週日
+            // 跨年邊界判斷：若休假區塊延伸至 12/31，檢查隔年（117年/2028年）1月1日是否為週末或假日
+            const nextYearJan1Dow = new Date(YEAR + 1, 0, 1).getDay();
+            const isNextYearJan1Weekend = nextYearJan1Dow === 0 || nextYearJan1Dow === 6;
+
+            let idx = 0;
+            while (idx < days.length) {
+                if (!days[idx].isOffDay) {
+                    idx++;
+                    continue;
+                }
+                let start = idx;
+                let touchesWeekend = false;
+                while (idx < days.length && days[idx].isOffDay) {
+                    if (days[idx].isWeekend) touchesWeekend = true;
+                    idx++;
+                }
+                // 若區塊結尾為 12/31 且隔年 1/1 為週六或週日（117年1月1日為星期六），視為與週末相連
+                if (idx === days.length && isNextYearJan1Weekend) {
+                    touchesWeekend = true;
+                }
+                // 設定該連續休假區塊的輪番屬性
+                for (let k = start; k < idx; k++) {
+                    if (touchesWeekend) {
+                        days[k].isHoliday = true;          // 與六日相連 -> 假日輪番
+                    } else {
+                        days[k].isHoliday = false;         // 未與六日相連 -> 比照上班日輪番
+                        days[k].isIsolatedHoliday = true;  // 標記為單獨國定假日
+                    }
+                }
+            }
+
+            // 找到起始月份的第一天索引
+            const startIdx = days.findIndex(item => item.month === state.startMonth && item.day === 1);
+            const safeStartIdx = startIdx >= 0 ? startIdx : 0;
+
+            let workPtr = state.startWorkdayIndex % memberCount;
+            let holPtr = state.startHolidayIndex % memberCount;
+
+            // 從起始月份往後計算到年底
+            for (let i = safeStartIdx; i < days.length; i++) {
+                const curr = days[i];
+                const prev = i > safeStartIdx ? days[i - 1] : null;
+
+                if (curr.isHoliday) {
+                    if (state.groupHolidays) {
+                        if (prev && prev.isHoliday) {
+                            curr.assignedIndex = prev.assignedIndex;
+                        } else {
+                            curr.assignedIndex = holPtr;
+                            holPtr = (holPtr + 1) % memberCount;
+                        }
+                    } else {
+                        curr.assignedIndex = holPtr;
+                        holPtr = (holPtr + 1) % memberCount;
+                    }
+                } else {
+                    curr.assignedIndex = workPtr;
+                    workPtr = (workPtr + 1) % memberCount;
+                }
+            }
+
+            // 若起始月份大於 1 月，往前反推 1 月 ~ 起始月前的排班，確保畫面一致
+            if (safeStartIdx > 0) {
+                let bWorkPtr = (state.startWorkdayIndex - 1 + memberCount) % memberCount;
+                let bHolPtr = (state.startHolidayIndex - 1 + memberCount) % memberCount;
+                for (let i = safeStartIdx - 1; i >= 0; i--) {
+                    const curr = days[i];
+                    const next = days[i + 1];
+                    if (curr.isHoliday) {
+                        if (state.groupHolidays && next && next.isHoliday) {
+                            curr.assignedIndex = next.assignedIndex;
+                        } else {
+                            curr.assignedIndex = bHolPtr;
+                            bHolPtr = (bHolPtr - 1 + memberCount) % memberCount;
+                        }
+                    } else {
+                        curr.assignedIndex = bWorkPtr;
+                        bWorkPtr = (bWorkPtr - 1 + memberCount) % memberCount;
+                    }
+                }
+            }
+
+            // 套用手動覆蓋（臨時調班）
+            days.forEach(item => {
+                if (state.overrides && Object.prototype.hasOwnProperty.call(state.overrides, item.key)) {
+                    const ov = state.overrides[item.key];
+                    if (ov >= 0 && ov < memberCount) {
+                        item.assignedIndex = ov;
+                        item.isOverridden = true;
+                    }
+                }
+            });
+
+            fullYearSchedule = days;
+            return days;
+        }
+
+        // ==========================================
+        // 4. 介面渲染函式
+        // ==========================================
+        function initSelectors() {
+            const monthSelect = document.getElementById('monthSelect');
+            const startMonthSelect = document.getElementById('startMonthSelect');
+            monthSelect.innerHTML = '';
+            startMonthSelect.innerHTML = '';
+
+            for (let m = 1; m <= 12; m++) {
+                const opt1 = document.createElement('option');
+                opt1.value = m;
+                opt1.textContent = `${ROC_YEAR}年 ${m} 月`;
+                monthSelect.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = m;
+                opt2.textContent = `${ROC_YEAR}年 ${m} 月`;
+                startMonthSelect.appendChild(opt2);
+            }
+        }
+
+        function renderSettingsUI() {
+            // 規則勾選
+            document.getElementById('groupHolidayCheckbox').checked = state.groupHolidays;
+            document.getElementById('startMonthSelect').value = state.startMonth;
+
+            // 起始值班人員下拉選單
+            const wSel = document.getElementById('startWorkdaySelect');
+            const hSel = document.getElementById('startHolidaySelect');
+            wSel.innerHTML = '';
+            hSel.innerHTML = '';
+
+            state.members.forEach((name, idx) => {
+                const optW = document.createElement('option');
+                optW.value = idx;
+                optW.textContent = `${idx + 1}. ${name}`;
+                wSel.appendChild(optW);
+
+                const optH = document.createElement('option');
+                optH.value = idx;
+                optH.textContent = `${idx + 1}. ${name}`;
+                hSel.appendChild(optH);
+            });
+
+            wSel.value = Math.min(state.startWorkdayIndex, state.members.length - 1);
+            hSel.value = Math.min(state.startHolidayIndex, state.members.length - 1);
+
+            // 成員編輯清單
+            const container = document.getElementById('memberListContainer');
+            container.innerHTML = '';
+            state.members.forEach((name, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-1.5';
+                row.innerHTML = `
+                    <span class="text-xs font-bold text-gray-400 w-5 text-center">${idx + 1}</span>
+                    <input type="text" value="${escapeHtml(name)}" onchange="renameMember(${idx}, this.value)"
+                        class="flex-1 px-2.5 py-1 text-sm border border-gray-300 rounded-md bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    <button onclick="moveMember(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="上移"
+                        class="px-1.5 py-1 text-xs bg-white border border-gray-300 rounded hover:bg-gray-100 disabled:opacity-30">▲</button>
+                    <button onclick="moveMember(${idx}, 1)" ${idx === state.members.length - 1 ? 'disabled' : ''} title="下移"
+                        class="px-1.5 py-1 text-xs bg-white border border-gray-300 rounded hover:bg-gray-100 disabled:opacity-30">▼</button>
+                    <button onclick="removeMember(${idx})" ${state.members.length <= 2 ? 'disabled' : ''} title="刪除"
+                        class="px-1.5 py-1 text-xs bg-white border border-red-200 text-red-500 rounded hover:bg-red-50 disabled:opacity-30">✕</button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderAll() {
+            generateFullYearSchedule();
+            renderSettingsUI();
+
+            // 更新月份選擇器與按鈕狀態
+            document.getElementById('monthSelect').value = state.currentMonth;
+            document.getElementById('prevMonthBtn').disabled = state.currentMonth <= 1;
+            document.getElementById('nextMonthBtn').disabled = state.currentMonth >= 12;
+
+            // 切換單月與全年檢視顯示狀態
+            const isAnnual = viewMode === 'annual';
+            document.getElementById('monthlyCaptureArea').classList.toggle('hidden', isAnnual);
+            document.getElementById('monthlyStatsCard').classList.toggle('hidden', isAnnual);
+            document.getElementById('annualCaptureArea').classList.toggle('hidden', !isAnnual);
+            document.getElementById('monthNavGroup').classList.toggle('hidden', isAnnual);
+            document.getElementById('annualSubViewGroup').classList.toggle('hidden', !isAnnual);
+            document.getElementById('annualSubViewGroup').classList.toggle('flex', isAnnual);
+
+            const toggleAnnualBtn = document.getElementById('toggleAnnualBtn');
+            if (isAnnual) {
+                toggleAnnualBtn.innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                    返回單月輪值表
+                `;
+                document.getElementById('interactionHint').textContent = '💡 點擊全年表格任一日期亦可手動微調值班人員';
+            } else {
+                toggleAnnualBtn.innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    生成全年輪值表
+                `;
+                document.getElementById('interactionHint').textContent = '💡 點擊表格任一列可手動微調當天值班人員';
+            }
+
+            // 標題
+            document.getElementById('rosterTitle').textContent = `${ROC_YEAR}年${state.currentMonth}月份輪值表`;
+            document.getElementById('statsTitle').textContent = `${ROC_YEAR}年${state.currentMonth}月 值班天數統計`;
+
+            // 表頭
+            const thead = document.getElementById('rosterHead');
+            const memberCount = state.members.length;
+            const dateColWidth = 9;
+            const weekColWidth = 14;
+            const memberColWidth = ((100 - dateColWidth - weekColWidth) / memberCount).toFixed(2);
+
+            let headHtml = `<tr>
+                <th style="width: ${dateColWidth}%;">日期</th>
+                <th style="width: ${weekColWidth}%;">星期</th>`;
+            state.members.forEach(name => {
+                headHtml += `<th style="width: ${memberColWidth}%;">${escapeHtml(name)}</th>`;
+            });
+            headHtml += `</tr>`;
+            thead.innerHTML = headHtml;
+
+            // 該月份資料
+            const monthDays = fullYearSchedule.filter(d => d.month === state.currentMonth);
+            const tbody = document.getElementById('rosterBody');
+            tbody.innerHTML = '';
+
+            // 統計計算
+            const stats = state.members.map(name => ({ name, work: 0, holiday: 0, total: 0 }));
+            let totalWorkDays = 0;
+            let totalHolidayDays = 0;
+            const monthHolidayNotes = [];
+
+            monthDays.forEach(d => {
+                const tr = document.createElement('tr');
+                let rowClass = 'roster-row';
+                if (d.isHoliday) rowClass += ' holiday-row';
+                else if (d.isIsolatedHoliday) rowClass += ' isolated-holiday-row';
+                tr.className = rowClass;
+
+                const typeDesc = d.isHoliday
+                    ? (d.holidayName || '假日輪番')
+                    : (d.isIsolatedHoliday ? `${d.holidayName}｜依平日輪` : '上班日');
+                tr.title = `點擊可手動調整 ${d.month}/${d.day} (${d.weekdayName}／${typeDesc}) 值班人員`;
+                tr.onclick = () => openOverrideModal(d);
+
+                if (d.isHoliday) totalHolidayDays++;
+                else totalWorkDays++;
+
+                if (stats[d.assignedIndex]) {
+                    if (d.isHoliday) stats[d.assignedIndex].holiday++;
+                    else stats[d.assignedIndex].work++;
+                    stats[d.assignedIndex].total++;
+                }
+
+                if (d.holidayName) {
+                    const suffix = d.isIsolatedHoliday ? '（比照上班日輪番）' : '';
+                    monthHolidayNotes.push(`${d.month}/${d.day}(${d.weekdayName.replace('星期', '')}) ${d.holidayName}${suffix}`);
+                }
+
+                const isolatedTag = d.isIsolatedHoliday
+                    ? `<span class="inline-tag" title="${escapeHtml(d.holidayName)}：未與六日相連，比照上班日輪番">平日輪</span>`
+                    : '';
+                let rowHtml = `<td>${d.day}</td><td>${d.weekdayName}${isolatedTag}</td>`;
+                state.members.forEach((_, idx) => {
+                    if (idx === d.assignedIndex) {
+                        const badge = d.isOverridden ? '<span class="override-badge" title="手動調班"></span>' : '';
+                        rowHtml += `<td>值${badge}</td>`;
+                    } else {
+                        rowHtml += `<td></td>`;
+                    }
+                });
+
+                tr.innerHTML = rowHtml;
+                tbody.appendChild(tr);
+            });
+
+            // 節日備註
+            const notesEl = document.getElementById('holidayNotes');
+            if (monthHolidayNotes.length > 0) {
+                let noteHtml = `<strong>本月國定假日備註：</strong>${monthHolidayNotes.join('、')}。`;
+                if (state.currentMonth === 12) {
+                    noteHtml += `<br><span class="text-blue-700 font-medium">※ 跨年說明：117年1月1日（六）元旦，12/31（五）補假，與週六、週日相連為 3 天連假，依假日輪番。</span>`;
+                }
+                notesEl.innerHTML = noteHtml;
+            } else {
+                notesEl.innerHTML = `<strong>本月國定假日備註：</strong>本月無國定假日（僅週六、週日例假日）。`;
+            }
+
+            // 統計徽章
+            document.getElementById('monthSummaryBadge').textContent =
+                `共 ${monthDays.length} 天（上班日輪番 ${totalWorkDays} 天／假日輪番 ${totalHolidayDays} 天）`;
+
+            // 統計卡片
+            const statsContainer = document.getElementById('statsCards');
+            statsContainer.innerHTML = '';
+            stats.forEach(s => {
+                const card = document.createElement('div');
+                card.className = 'bg-gray-50 border border-gray-200 rounded-lg p-3 text-center';
+                card.innerHTML = `
+                    <div class="font-bold text-gray-800 text-sm mb-2">${escapeHtml(s.name)}</div>
+                    <div class="grid grid-cols-3 gap-1 text-xs">
+                        <div class="bg-white rounded p-1 border border-gray-100" title="上班日輪番天數（含單獨國定假日）">
+                            <div class="text-gray-400">平日輪</div>
+                            <div class="font-bold text-gray-700 text-sm">${s.work}</div>
+                        </div>
+                        <div class="bg-blue-50 rounded p-1 border border-blue-100" title="假日輪番天數（六日與相連連假）">
+                            <div class="text-blue-500">假日輪</div>
+                            <div class="font-bold text-blue-700 text-sm">${s.holiday}</div>
+                        </div>
+                        <div class="bg-emerald-50 rounded p-1 border border-emerald-100" title="總值班天數">
+                            <div class="text-emerald-600">總計</div>
+                            <div class="font-bold text-emerald-700 text-sm">${s.total}</div>
+                        </div>
+                    </div>
+                `;
+                statsContainer.appendChild(card);
+            });
+
+            // 同步渲染全年輪值表
+            renderAnnualRoster();
+        }
+
+        function renderAnnualRoster() {
+            // 計算全年統計
+            const annualStats = state.members.map(name => ({ name, work: 0, holiday: 0, total: 0 }));
+            let yearWorkDays = 0;
+            let yearHolidayDays = 0;
+
+            fullYearSchedule.forEach(d => {
+                if (d.isHoliday) yearHolidayDays++;
+                else yearWorkDays++;
+                if (annualStats[d.assignedIndex]) {
+                    if (d.isHoliday) annualStats[d.assignedIndex].holiday++;
+                    else annualStats[d.assignedIndex].work++;
+                    annualStats[d.assignedIndex].total++;
+                }
+            });
+
+            document.getElementById('annualSummaryBadge').textContent =
+                `全年共 ${fullYearSchedule.length} 天（平日輪 ${yearWorkDays} 天／假日輪 ${yearHolidayDays} 天）`;
+
+            const annualStatsCards = document.getElementById('annualStatsCards');
+            annualStatsCards.innerHTML = '';
+            annualStats.forEach((s, idx) => {
+                const c = getMemberColor(idx);
+                const card = document.createElement('div');
+                card.className = 'bg-white border border-slate-200 rounded-lg p-2.5 text-center shadow-sm';
+                card.innerHTML = `
+                    <div class="mb-1.5">
+                        <span class="member-pill" style="background-color:${c.bg};color:${c.text};border-color:${c.border};">${escapeHtml(s.name)}</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1 text-xs">
+                        <div class="bg-slate-50 rounded py-1">
+                            <div class="text-slate-400 text-[10px]">平日輪</div>
+                            <div class="font-bold text-slate-700">${s.work}</div>
+                        </div>
+                        <div class="bg-blue-50 rounded py-1">
+                            <div class="text-blue-500 text-[10px]">假日輪</div>
+                            <div class="font-bold text-blue-700">${s.holiday}</div>
+                        </div>
+                        <div class="bg-emerald-50 rounded py-1">
+                            <div class="text-emerald-600 text-[10px]">總計</div>
+                            <div class="font-bold text-emerald-700">${s.total}</div>
+                        </div>
+                    </div>
+                `;
+                annualStatsCards.appendChild(card);
+            });
+
+            // 切換子檢視樣式
+            const cardsContainer = document.getElementById('annualCardsContainer');
+            const matrixContainer = document.getElementById('annualMatrixContainer');
+            const cardsBtn = document.getElementById('annualCardsBtn');
+            const matrixBtn = document.getElementById('annualMatrixBtn');
+
+            const isCards = annualLayout === 'cards';
+            cardsContainer.classList.toggle('hidden', !isCards);
+            matrixContainer.classList.toggle('hidden', isCards);
+            cardsBtn.className = isCards
+                ? 'px-3 py-1.5 bg-indigo-600 text-white transition'
+                : 'px-3 py-1.5 bg-white text-gray-700 hover:bg-gray-50 transition';
+            matrixBtn.className = !isCards
+                ? 'px-3 py-1.5 bg-indigo-600 text-white transition'
+                : 'px-3 py-1.5 bg-white text-gray-700 hover:bg-gray-50 transition';
+
+            // 1. 產生 12 個月卡片檢視
+            cardsContainer.innerHTML = '';
+            for (let m = 1; m <= 12; m++) {
+                const mDays = fullYearSchedule.filter(d => d.month === m);
+                const card = document.createElement('div');
+                card.className = 'border border-slate-300 rounded-xl overflow-hidden bg-white shadow-sm';
+
+                let html = `
+                    <div class="bg-slate-800 text-white px-3 py-2 flex items-center justify-between">
+                        <span class="font-bold text-sm roster-font tracking-wider">${ROC_YEAR}年 ${m} 月</span>
+                        <span class="text-[11px] text-slate-300">共 ${mDays.length} 天</span>
+                    </div>
+                    <table class="annual-mini-table">
+                        <thead>
+                            <tr>
+                                <th style="width:16%;">日</th>
+                                <th style="width:18%;">星期</th>
+                                <th style="width:36%;">值日人員</th>
+                                <th style="width:30%;">備註</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                mDays.forEach(d => {
+                    const rowCls = d.isHoliday ? 'annual-cell-holiday' : (d.isIsolatedHoliday ? 'annual-cell-isolated' : '');
+                    const c = getMemberColor(d.assignedIndex);
+                    const name = state.members[d.assignedIndex] || '';
+                    const shortWeek = d.weekdayName.replace('星期', '');
+                    const ovDot = d.isOverridden ? '<span class="override-badge" title="手動調班"></span>' : '';
+                    const noteText = d.holidayName
+                        ? (d.isIsolatedHoliday ? `${d.holidayName}(平日輪)` : d.holidayName)
+                        : '';
+                    html += `
+                        <tr class="${rowCls} roster-row" onclick="openOverrideModalByKey('${d.key}')" title="點擊調整 ${m}/${d.day} 值班人員">
+                            <td class="font-semibold">${d.day}</td>
+                            <td>${shortWeek}</td>
+                            <td>
+                                <span class="member-pill" style="background-color:${c.bg};color:${c.text};border-color:${c.border};">${escapeHtml(name)}</span>${ovDot}
+                            </td>
+                            <td class="text-[10px] text-slate-700 leading-tight">${escapeHtml(noteText)}</td>
+                        </tr>
+                    `;
+                });
+
+                html += `</tbody></table>`;
+                card.innerHTML = html;
+                cardsContainer.appendChild(card);
+            }
+
+            // 2. 產生全年 31x12 總表矩陣檢視
+            let mHtml = `<table class="annual-matrix-table"><thead><tr><th style="min-width:34px;">日</th>`;
+            for (let m = 1; m <= 12; m++) {
+                mHtml += `<th style="min-width:68px;">${m}月</th>`;
+            }
+            mHtml += `</tr></thead><tbody>`;
+
+            for (let day = 1; day <= 31; day++) {
+                mHtml += `<tr><td class="font-bold bg-slate-50">${day}</td>`;
+                for (let m = 1; m <= 12; m++) {
+                    const d = fullYearSchedule.find(item => item.month === m && item.day === day);
+                    if (!d) {
+                        mHtml += `<td class="bg-slate-100 text-slate-300">-</td>`;
+                        continue;
+                    }
+                    const cellCls = d.isHoliday ? 'annual-cell-holiday' : (d.isIsolatedHoliday ? 'annual-cell-isolated' : '');
+                    const c = getMemberColor(d.assignedIndex);
+                    const name = state.members[d.assignedIndex] || '';
+                    const shortWeek = d.weekdayName.replace('星期', '');
+                    const ovDot = d.isOverridden ? '<span class="override-badge"></span>' : '';
+                    mHtml += `
+                        <td class="${cellCls} roster-row" onclick="openOverrideModalByKey('${d.key}')" title="${m}/${day}(${shortWeek}) ${d.holidayName || ''}｜值日：${escapeHtml(name)}">
+                            <div class="text-[9px] text-slate-600 leading-none mb-0.5">${shortWeek}${d.isIsolatedHoliday ? '·平' : ''}</div>
+                            <span class="member-pill" style="padding:0 4px;font-size:10px;background-color:${c.bg};color:${c.text};border-color:${c.border};">${escapeHtml(name)}</span>${ovDot}
+                        </td>
+                    `;
+                }
+                mHtml += `</tr>`;
+            }
+            mHtml += `</tbody></table>`;
+            matrixContainer.innerHTML = mHtml;
+        }
+
+        // ==========================================
+        // 5. 使用者操作事件
+        // ==========================================
+        function toggleAnnualView() {
+            viewMode = viewMode === 'monthly' ? 'annual' : 'monthly';
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setAnnualLayout(layout) {
+            annualLayout = layout;
+            renderAnnualRoster();
+        }
+
+        function openOverrideModalByKey(dateKey) {
+            const found = fullYearSchedule.find(d => d.key === dateKey);
+            if (found) openOverrideModal(found);
+        }
+
+        function changeMonth(delta) {
+            const next = state.currentMonth + delta;
+            if (next >= 1 && next <= 12) {
+                state.currentMonth = next;
+                saveState();
+                renderAll();
+            }
+        }
+
+        function selectMonth(m) {
+            state.currentMonth = m;
+            saveState();
+            renderAll();
+        }
+
+        function toggleSettings() {
+            const panel = document.getElementById('settingsPanel');
+            panel.classList.toggle('hidden');
+        }
+
+        function updateRuleSetting() {
+            state.groupHolidays = document.getElementById('groupHolidayCheckbox').checked;
+            state.startMonth = parseInt(document.getElementById('startMonthSelect').value, 10);
+            state.startWorkdayIndex = parseInt(document.getElementById('startWorkdaySelect').value, 10);
+            state.startHolidayIndex = parseInt(document.getElementById('startHolidaySelect').value, 10);
+            saveState();
+            renderAll();
+            showToast('已更新排班規則並重新計算');
+        }
+
+        function addMember() {
+            state.members.push(`新成員${state.members.length + 1}`);
+            saveState();
+            renderAll();
+            showToast('已新增成員');
+        }
+
+        function renameMember(idx, newName) {
+            const trimmed = newName.trim();
+            if (!trimmed) {
+                renderSettingsUI();
+                return;
+            }
+            state.members[idx] = trimmed;
+            saveState();
+            renderAll();
+            showToast('已更新成員姓名');
+        }
+
+        function moveMember(idx, direction) {
+            const target = idx + direction;
+            if (target < 0 || target >= state.members.length) return;
+            const temp = state.members[idx];
+            state.members[idx] = state.members[target];
+            state.members[target] = temp;
+            saveState();
+            renderAll();
+        }
+
+        function removeMember(idx) {
+            if (state.members.length <= 2) return;
+            state.members.splice(idx, 1);
+            if (state.startWorkdayIndex >= state.members.length) state.startWorkdayIndex = 0;
+            if (state.startHolidayIndex >= state.members.length) state.startHolidayIndex = 0;
+            // 清除超過範圍的手動覆蓋
+            Object.keys(state.overrides).forEach(k => {
+                if (state.overrides[k] >= state.members.length) delete state.overrides[k];
+            });
+            saveState();
+            renderAll();
+            showToast('已刪除成員');
+        }
+
+        // 手動換班 Modal
+        function openOverrideModal(dayObj) {
+            editingDateKey = dayObj.key;
+            const typeText = dayObj.isHoliday
+                ? (dayObj.holidayName || '假日輪番')
+                : (dayObj.isIsolatedHoliday ? `${dayObj.holidayName}（比照上班日輪番）` : '上班日');
+            document.getElementById('overrideModalTitle').textContent =
+                `調整 ${dayObj.month}月${dayObj.day}日 值班人員`;
+            document.getElementById('overrideModalSubtitle').textContent =
+                `${dayObj.weekdayName}（${typeText}）｜目前值班：${state.members[dayObj.assignedIndex]}`;
+
+            const btnBox = document.getElementById('overrideMemberButtons');
+            btnBox.innerHTML = '';
+            state.members.forEach((name, idx) => {
+                const isCurrent = idx === dayObj.assignedIndex;
+                const btn = document.createElement('button');
+                btn.className = `py-2.5 px-3 rounded-lg text-sm font-medium border transition ${
+                    isCurrent
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-gray-50 hover:bg-blue-50 text-gray-800 border-gray-200 hover:border-blue-300'
+                }`;
+                btn.textContent = name;
+                btn.onclick = () => applyDateOverride(idx);
+                btnBox.appendChild(btn);
+            });
+
+            const modal = document.getElementById('overrideModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeOverrideModal() {
+            const modal = document.getElementById('overrideModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            editingDateKey = null;
+        }
+
+        function applyDateOverride(memberIdx) {
+            if (!editingDateKey) return;
+            state.overrides[editingDateKey] = memberIdx;
+            saveState();
+            closeOverrideModal();
+            renderAll();
+            showToast(`已調整值班人員為「${state.members[memberIdx]}」`);
+        }
+
+        function clearDateOverride() {
+            if (!editingDateKey) return;
+            delete state.overrides[editingDateKey];
+            saveState();
+            closeOverrideModal();
+            renderAll();
+            showToast('已恢復自動排班');
+        }
+
+        // 重置 Modal
+        function openResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('resetModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmReset() {
+            state = structuredClone(DEFAULT_STATE);
+            saveState();
+            closeResetModal();
+            renderAll();
+            showToast('已重置為預設值');
+        }
+
+        // ==========================================
+        // 6. 列印、匯出 CSV、複製表格
+        // ==========================================
+        // 6. 匯出 Excel (.xlsx) 與匯出圖片 (.png)
+        // ==========================================
+        function exportExcel() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Excel 元件尚未載入完成，請稍後再試');
+                return;
+            }
+            try {
+                const wb = XLSX.utils.book_new();
+
+                if (viewMode === 'annual') {
+                    // 工作表 1：全年統計摘要
+                    const annualStats = state.members.map(name => ({ name, work: 0, holiday: 0, total: 0 }));
+                    fullYearSchedule.forEach(d => {
+                        if (annualStats[d.assignedIndex]) {
+                            if (d.isHoliday) annualStats[d.assignedIndex].holiday++;
+                            else annualStats[d.assignedIndex].work++;
+                            annualStats[d.assignedIndex].total++;
+                        }
+                    });
+                    const summaryRows = [
+                        [`${ROC_YEAR}年（${YEAR}年）全年輪值統計摘要`],
+                        ['姓名', '平日輪天數（含單獨國定假日）', '假日輪天數（六日與相連連假）', '全年總計'],
+                        ...annualStats.map(s => [s.name, s.work, s.holiday, s.total])
+                    ];
+                    const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+                    wsSummary['!cols'] = [{ wch: 14 }, { wch: 28 }, { wch: 28 }, { wch: 12 }];
+                    XLSX.utils.book_append_sheet(wb, wsSummary, '全年統計');
+
+                    // 工作表 2：全年總覽（列出 1～12 月每日值班人員）
+                    const overviewRows = [
+                        [`${ROC_YEAR}年全年輪值總表`],
+                        ['月份', '日期', '星期', '值日人員', '輪番類型', '節日備註']
+                    ];
+                    fullYearSchedule.forEach(d => {
+                        const typeLabel = d.isHoliday ? '假日輪' : '平日輪';
+                        overviewRows.push([
+                            `${d.month}月`,
+                            `${d.month}/${d.day}`,
+                            d.weekdayName,
+                            state.members[d.assignedIndex] || '',
+                            typeLabel,
+                            d.holidayName || ''
+                        ]);
+                    });
+                    const wsOverview = XLSX.utils.aoa_to_sheet(overviewRows);
+                    wsOverview['!cols'] = [{ wch: 8 }, { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 10 }, { wch: 22 }];
+                    XLSX.utils.book_append_sheet(wb, wsOverview, '全年每日總覽');
+
+                    // 工作表 3~14：各月份獨立分頁
+                    for (let m = 1; m <= 12; m++) {
+                        const mDays = fullYearSchedule.filter(d => d.month === m);
+                        const ws = buildMonthWorksheet(m, mDays);
+                        XLSX.utils.book_append_sheet(wb, ws, `${m}月`);
+                    }
+
+                    XLSX.writeFile(wb, `${ROC_YEAR}年全年輪值表.xlsx`);
+                    showToast('已下載「全年輪值表.xlsx」');
+                } else {
+                    const monthDays = fullYearSchedule.filter(d => d.month === state.currentMonth);
+                    const ws = buildMonthWorksheet(state.currentMonth, monthDays);
+                    XLSX.utils.book_append_sheet(wb, ws, `${state.currentMonth}月份輪值表`);
+                    XLSX.writeFile(wb, `${ROC_YEAR}年${state.currentMonth}月份輪值表.xlsx`);
+                    showToast(`已下載「${ROC_YEAR}年${state.currentMonth}月份輪值表.xlsx」`);
+                }
+            } catch (err) {
+                showToast('匯出 Excel 失敗，請再試一次');
+            }
+        }
+
+        function buildMonthWorksheet(month, monthDays) {
+            const headers = ['日期', '星期', ...state.members, '備註'];
+            const rows = [
+                [`${ROC_YEAR}年${month}月份輪值表`],
+                headers
+            ];
+            const statsWork = new Array(state.members.length).fill(0);
+            const statsHol = new Array(state.members.length).fill(0);
+            const statsTotal = new Array(state.members.length).fill(0);
+
+            monthDays.forEach(d => {
+                const row = [d.day, d.weekdayName];
+                state.members.forEach((_, idx) => {
+                    row.push(idx === d.assignedIndex ? '值' : '');
+                });
+                if (d.assignedIndex >= 0 && d.assignedIndex < state.members.length) {
+                    if (d.isHoliday) statsHol[d.assignedIndex]++;
+                    else statsWork[d.assignedIndex]++;
+                    statsTotal[d.assignedIndex]++;
+                }
+                const note = d.isIsolatedHoliday
+                    ? `${d.holidayName}（平日輪）`
+                    : (d.holidayName || (d.isHoliday ? '假日' : ''));
+                row.push(note);
+                rows.push(row);
+            });
+
+            rows.push([]);
+            rows.push(['統計', '平日輪', ...statsWork, '含單獨國定假日']);
+            rows.push(['統計', '假日輪', ...statsHol, '六日與相連連假']);
+            rows.push(['統計', '總計', ...statsTotal, '']);
+
+            const ws = XLSX.utils.aoa_to_sheet(rows);
+            ws['!cols'] = [
+                { wch: 7 },
+                { wch: 10 },
+                ...state.members.map(() => ({ wch: 12 })),
+                { wch: 22 }
+            ];
+            return ws;
+        }
+
+        async function exportImage() {
+            if (typeof html2canvas === 'undefined') {
+                showToast('圖片匯出元件尚未載入完成，請稍後再試');
+                return;
+            }
+            const targetId = viewMode === 'annual' ? 'annualCaptureArea' : 'monthlyCaptureArea';
+            const targetEl = document.getElementById(targetId);
+            const fileName = viewMode === 'annual'
+                ? `${ROC_YEAR}年全年輪值表.png`
+                : `${ROC_YEAR}年${state.currentMonth}月輪值表.png`;
+
+            const btn = document.getElementById('exportImageBtn');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.textContent = '匯出中…';
+            showToast('正在產生高清圖片，請稍候…');
+
+            try {
+                const canvas = await html2canvas(targetEl, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    logging: false
+                });
+                const link = document.createElement('a');
+                link.download = fileName;
+                link.href = canvas.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showToast(`已下載「${fileName}」`);
+            } catch (err) {
+                showToast('匯出圖片失敗，請再試一次');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        // 啟動初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            initSelectors();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
