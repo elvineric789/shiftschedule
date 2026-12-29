@@ -790,7 +790,7 @@
         const exportWidth = isYearView ? 1280 : 780;
 
         const canvas = await html2canvas(target, {
-          scale: isYearView ? 3 : 4, // 單月 4 倍超清晰 (3120px寬)，全年 3 倍 4K (3840px寬)
+          scale: 4, // 單月與全年皆為 4 倍超高畫質
           backgroundColor: "#ffffff",
           useCORS: true,
           width: exportWidth,
